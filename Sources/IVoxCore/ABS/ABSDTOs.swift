@@ -85,11 +85,17 @@ struct AudioFileDTO: Decodable {
 
 struct MediaProgressDTO: Decodable {
     var libraryItemId: String?
+    var episodeId: String?
     var currentTime: Double?
     var duration: Double?
     var progress: Double?
     var isFinished: Bool?
     var lastUpdate: Int64?
+}
+
+/// GET /api/me (MeController.getCurrentUser -> User.toOldJSONForBrowser): only the progress list is used.
+struct MeResponseDTO: Decodable {
+    var mediaProgress: [MediaProgressDTO]?
 }
 
 struct ProgressUpdateDTO: Encodable {

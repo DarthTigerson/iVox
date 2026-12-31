@@ -327,4 +327,40 @@ func absFixture(_ name: String) throws -> Data {
         #expect(tokyo.date == "2027-01-01")
         #expect(tokyo.dayOfWeek == "Friday")
     }
+
+    @Test func testCoverSendsAuthAndWidth() async throws {
+        let png = Data([0x89, 0x50, 0x4E, 0x47])
+        let (base, session) = ABSMockURLProtocol.make { _ in ABSMockResponse(body: png, headers: ["Content-Type": "image/png"]) }
+        let client = ABSClient(baseURL: base, token: "tok", session: session)
+        #expect(try await client.cover(itemId: "li-0001", width: 400) == png)
+        let req = try #require(ABSMockURLProtocol.requests(for: base).first)
+        #expect(req.method == "GET")
+        #expect(req.path == "/api/items/li-0001/cover")
+        #expect(req.url.query == "width=400")
+        #expect(req.headers["Authorization"] == "Bearer tok")
+    }
+
+    @Test func testCoverMissingIs404() async throws {
+        let (base, session) = ABSMockURLProtocol.make { _ in ABSMockResponse(status: 404) }
+        let client = ABSClient(baseURL: base, token: "tok", session: session)
+        await #expect(throws: ABSError.http(404)) { _ = try await client.cover(itemId: "x") }
+    }
+
+    @Test func testMediaProgressFromMe() async throws {
+        let body = Data("""
+        {"id":"u1","username":"thomas","mediaProgress":[
+          {"id":"p1","libraryItemId":"li-1","episodeId":null,"duration":100,"progress":0.5,"currentTime":50,"isFinished":false,"lastUpdate":1767200000000},
+          {"id":"p2","libraryItemId":"pod-1","episodeId":"ep-1","duration":10,"progress":1,"currentTime":10,"isFinished":true,"lastUpdate":1},
+          {"id":"p3","libraryItemId":"li-2","duration":200,"progress":1,"currentTime":200,"isFinished":true,"lastUpdate":5}
+        ]}
+        """.utf8)
+        let (base, session) = ABSMockURLProtocol.make { _ in ABSMockResponse(body: body) }
+        let client = ABSClient(baseURL: base, token: "tok", session: session)
+        let all = try await client.mediaProgress()
+        #expect(all == [
+            ABSProgress(libraryItemId: "li-1", currentTime: 50, duration: 100, progress: 0.5, isFinished: false, lastUpdate: 1767200000000),
+            ABSProgress(libraryItemId: "li-2", currentTime: 200, duration: 200, progress: 1, isFinished: true, lastUpdate: 5),
+        ])
+        #expect(ABSMockURLProtocol.requests(for: base).first?.path == "/api/me")
+    }
 }

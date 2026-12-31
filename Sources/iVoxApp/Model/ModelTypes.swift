@@ -1,0 +1,106 @@
+import Foundation
+import IVoxCore
+
+/// Sidebar destinations.
+enum Screen: String, Hashable, CaseIterable, Identifiable {
+    case server, library, onIPod, sync
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .server: "Server"
+        case .library: "Library"
+        case .onIPod: "On iPod"
+        case .sync: "Sync"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .server: "server.rack"
+        case .library: "books.vertical"
+        case .onIPod: "ipodshuffle.gen4"
+        case .sync: "arrow.triangle.2.circlepath"
+        }
+    }
+}
+
+/// Where the connection to Audiobookshelf stands.
+enum AuthState: Equatable {
+    case signedOut
+    case connecting
+    case signedIn
+    /// Token expired with no way to refresh, or the server rejected it.
+    case needsSignIn(String)
+    /// Signed in, but the server can't be reached right now.
+    case unreachable(String)
+
+    var isSignedIn: Bool {
+        switch self {
+        case .signedIn, .unreachable: true
+        default: false
+        }
+    }
+}
+
+/// The connected iPod as the app shows it.
+struct DeviceStatus: Equatable {
+    var mountURL: URL
+    var name: String
+    var kind: DeviceKind
+    var totalBytes: Int64
+    var freeBytes: Int64
+    var books: [BookOnDevice]
+    /// Position (seconds) the iPod holds for each book, from the last sync/add.
+    var positions: [String: Double]
+
+    var usedBytes: Int64 { max(0, totalBytes - freeBytes) }
+    var usedFraction: Double { totalBytes > 0 ? Double(usedBytes) / Double(totalBytes) : 0 }
+    func contains(_ bookId: String) -> Bool { books.contains { $0.libraryItemId == bookId } }
+}
+
+/// Progress of putting one book on the iPod.
+enum InstallPhase: Equatable {
+    case queued
+    case downloading(Double)
+    case preparing(Double)
+    case copying
+    case failed(String)
+
+    var label: String {
+        switch self {
+        case .queued: "Waiting…"
+        case .downloading(let p): "Downloading · \(Int(p * 100))%"
+        case .preparing(let p): "Converting chapters · \(Int(p * 100))%"
+        case .copying: "Copying to iPod…"
+        case .failed(let m): "Failed: \(m)"
+        }
+    }
+
+    /// 0...1 overall, nil when indeterminate.
+    var fraction: Double? {
+        switch self {
+        case .queued, .failed: nil
+        case .downloading(let p): p * 0.5
+        case .preparing(let p): 0.5 + p * 0.4
+        case .copying: 0.95
+        }
+    }
+
+    var isActive: Bool { if case .failed = self { false } else { true } }
+}
+
+/// Why a book can't be added right now (nil = it can).
+enum AddBlocker: Equatable {
+    case notSignedIn, noDevice, onDevice, installing, tooBig(needed: Int64, free: Int64)
+
+    var reason: String {
+        switch self {
+        case .notSignedIn: "Sign in to Audiobookshelf first"
+        case .noDevice: "Connect your iPod to add books"
+        case .onDevice: "Already on your iPod"
+        case .installing: "Being added"
+        case .tooBig(let needed, let free): "Needs \(Format.bytes(needed)), only \(Format.bytes(free)) free"
+        }
+    }
+}

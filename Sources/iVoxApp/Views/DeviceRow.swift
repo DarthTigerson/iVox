@@ -1,0 +1,29 @@
+import IVoxCore
+import SwiftUI
+
+/// Small iPod picture + name + connection state (sidebar and menu bar).
+struct DeviceRow: View {
+    @Environment(AppModel.self) private var model
+    var showCapacity = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            IPodIllustration().frame(width: 34, height: 34).opacity(model.device == nil ? 0.45 : 1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(model.device?.name ?? AppModel.deviceName).font(.callout.weight(.semibold))
+                HStack(spacing: 4) {
+                    Circle().fill(model.device == nil ? Color.secondary : .green).frame(width: 6, height: 6)
+                    Text(stateText).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
+    }
+
+    private var stateText: String {
+        guard let d = model.device else { return model.deviceDisabled ? "Detection off" : "Not connected" }
+        if model.syncing { return "Syncing…" }
+        return showCapacity ? "Connected · \(Format.bytes(d.totalBytes))" : "Connected"
+    }
+}

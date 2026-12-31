@@ -1,0 +1,73 @@
+import Foundation
+import IVoxCore
+
+/// Stand-in when signed out: removing a book doesn't talk to ABS, but SyncEngine wants a service.
+struct OfflineProgressService: ProgressService {
+    func progress(itemId: String) async throws -> ABSProgress? { throw ABSError.unauthorized }
+    func updateProgress(_ p: ABSProgress) async throws { throw ABSError.unauthorized }
+    func syncLocalSession(_ s: ListeningSession, deviceName: String) async throws { throw ABSError.unauthorized }
+}
+
+enum AppError: LocalizedError {
+    case deviceGone, noAudio, busy
+    var errorDescription: String? {
+        switch self {
+        case .deviceGone: "The iPod was disconnected."
+        case .noAudio: "This book has no audio files on the server."
+        case .busy: "The iPod is busy."
+        }
+    }
+}
+
+extension AppModel {
+    static let deviceName = "iPod shuffle"
+
+    func makeEngine(for driver: ShuffleDriver) -> SyncEngine {
+        SyncEngine(store: StateStore.default(for: driver.kind),
+                   service: session.map { $0 as ProgressService } ?? OfflineProgressService(),
+                   deviceName: Self.deviceName)
+    }
+
+    /// Runs `op` after every earlier device operation has finished, so the iPod is only ever written by one thing.
+    func onDevice<T: Sendable>(_ op: @escaping @Sendable () async throws -> T) async throws -> T {
+        let previous = deviceQueueTail
+        let task = Task<T, Error> {
+            await previous?.value
+            return try await op()
+        }
+        deviceQueueTail = Task { _ = try? await task.value }
+        return try await task.value
+    }
+
+    /// Re-reads capacity and iVox's record of the books on the iPod.
+    func refreshDevice() async {
+        guard let driver else { if !demoMode { device = nil }; return }
+        let store = StateStore.default(for: driver.kind)
+        let read = await Task.detached { () -> (Int64, Int64, IVoxState)? in
+            guard let cap = try? driver.capacity() else { return nil }
+            return (cap.total, cap.free, store.load())
+        }.value
+        guard self.driver === driver else { return }   // unplugged meanwhile
+        guard let (total, free, state) = read else {
+            errorMessage = "The iPod couldn't be read. Was it unplugged?"
+            return
+        }
+        device = DeviceStatus(mountURL: driver.mountURL, name: Self.deviceName, kind: driver.kind,
+                              totalBytes: total, freeBytes: free, books: state.books,
+                              positions: state.snapshot?.pushedPosition ?? [:])
+    }
+
+    /// Removes a book (files + database entries) from the iPod.
+    func remove(bookId: String) async {
+        guard let driver, !removing.contains(bookId) else { return }
+        removing.insert(bookId)
+        defer { removing.remove(bookId) }
+        let engine = makeEngine(for: driver)
+        do {
+            try await onDevice { try engine.removeBook(libraryItemId: bookId, driver: driver) }
+        } catch {
+            errorMessage = "Couldn't remove the book: \(Self.describe(error, signingIn: false))"
+        }
+        await refreshDevice()
+    }
+}
