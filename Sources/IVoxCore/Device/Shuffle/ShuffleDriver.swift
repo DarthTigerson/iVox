@@ -267,12 +267,15 @@ public final class ShuffleDriver: DeviceDriver {
 
     /// Normalises and writes iTunesSD, iTunesStats and the sidecar, then verifies iTunesSD.
     func writeDatabase(_ db: inout ShuffleDatabase, stats: [ShuffleStatEntry], sidecar: Sidecar) throws {
-        // Master playlist holds non-audiobook tracks only and is omitted when empty (as Apple Music writes it).
-        let music = db.tracks.indices.filter { !db.tracks[$0].isAudiobook }
+        // We write libgpod's / nims11's short hphs layout, so everything must match it (hardware regression
+        // 2026-12-31: Apple's version 0x02010001 + short hphs + no master froze the shuffle):
+        //  - header version 0x02000003 (Apple's 0x02010001 implies its 0x48-byte hphs),
+        //  - a master playlist first, listing every track (audiobooks are still skipped by shuffle play
+        //    via their dontSkipOnShuffle = false flag).
         db.playlists.removeAll { $0.kind == .master }
-        if !music.isEmpty { db.playlists.insert(ShufflePlaylist(name: "", kind: .master, trackIndices: music), at: 0) }
         db.playlists.removeAll { $0.trackIndices.isEmpty }
-        // Apple's extra header bytes encode things we don't understand; use libgpod's (hardware-proven) layout.
+        db.playlists.insert(ShufflePlaylist(name: "", kind: .master, trackIndices: Array(db.tracks.indices)), at: 0)
+        db.header.version = 0x0200_0003
         db.header.playlistHeaderExtra = Data()
         db.header.trackHeaderExtra = Data()
         db.header.extra = Data()

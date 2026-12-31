@@ -91,17 +91,18 @@ private func chapter(_ v: FakeVolume, _ n: Int, book: String = "Café Über 日�
         #expect(t.rememberPosition && !t.dontSkipOnShuffle && t.isAudiobook)
         #expect(v.exists("iPod_Control/Speakable/Tracks/\(Speakable.fileName(for: t.dbid))"))
     }
-    // One audiobook playlist for the book, no master (all tracks are audiobooks, as Apple Music writes it).
-    #expect(db.playlists.count == 1)
-    #expect(db.playlists[0].kind == .audiobook && db.playlists[0].trackIndices == [0, 1])
-    #expect(v.exists("iPod_Control/Speakable/Playlists/\(Speakable.fileName(for: db.playlists[0].dbid))"))
+    // Master first (all tracks, dbid 0 = built-in "All songs" voice), then one audiobook playlist for the book.
+    #expect(db.playlists.count == 2)
+    #expect(db.playlists[0].kind == .master && db.playlists[0].dbid == 0)
+    #expect(db.playlists[1].kind == .audiobook && db.playlists[1].trackIndices == [0, 1])
+    #expect(v.exists("iPod_Control/Speakable/Playlists/\(Speakable.fileName(for: db.playlists[1].dbid))"))
     #expect(speech.spoken.map(\.text).contains("Café Über 日本語"))
     #expect(try v.stats().count == 2)
 
     // A second add to the same book appends to its playlist.
     _ = try driver.addTracks([try chapter(v, 3)])
     let db2 = try v.database()
-    #expect(db2.playlists.count == 1 && db2.playlists[0].trackIndices == [0, 1, 2])
+    #expect(db2.playlists.count == 2 && db2.playlists[1].trackIndices == [0, 1, 2])
     #expect(try driver.readTracks().last?.path == "/iPod_Control/Music/F02/IVOX0003.m4a")
 }
 
@@ -112,7 +113,7 @@ private func chapter(_ v: FakeVolume, _ n: Int, book: String = "Café Über 日�
     _ = try driver.addTracks([song, try chapter(v, 2)])
     let db = try v.database()
     #expect(db.tracks[0].dontSkipOnShuffle && !db.tracks[0].rememberPosition)
-    #expect(db.playlists.first?.kind == .master && db.playlists.first?.trackIndices == [0])
+    #expect(db.playlists.first?.kind == .master && db.playlists.first?.trackIndices == [0, 1])
     #expect(db.playlists.contains { $0.kind == .audiobook && $0.trackIndices == [1] })
 }
 
@@ -132,8 +133,7 @@ private func chapter(_ v: FakeVolume, _ n: Int, book: String = "Café Über 日�
     let db = try v.database()
     #expect(db.tracks.count == 2)
     #expect(db.tracks[0] == before.tracks[0])          // chapters, ids, flags untouched
-    #expect(db.header.version == before.header.version)
-    #expect(db.playlists[0].dbid == before.playlists[0].dbid && db.playlists[0].trackIndices == [0])
+    #expect(db.playlists[1].dbid == before.playlists[0].dbid && db.playlists[1].trackIndices == [0])
     let stats = try v.stats()
     #expect(stats.count == 2 && stats[0].bookmarkMs == 33_292 && stats[1] == .empty)
     #expect(try driver.readTracks()[0].title == "Rebirth")
@@ -175,7 +175,7 @@ private func chapter(_ v: FakeVolume, _ n: Int, book: String = "Café Über 日�
     #expect(!v.exists("iPod_Control/iTunes/iTunesPState"))   // stale track index → let the iPod recreate it
     #expect(try driver.readTracks().map(\.path) == [added[1].path])
     let db = try v.database()
-    #expect(db.playlists.count == 1 && db.playlists[0].trackIndices == [0])
+    #expect(db.playlists.count == 2 && db.playlists[1].trackIndices == [0])
     #expect(try v.stats() == [ShuffleStatEntry(bookmarkMs: 777, playCount: 0, skipCount: 0, lastPlayed: 0)])
 }
 
@@ -226,4 +226,31 @@ private func chapter(_ v: FakeVolume, _ n: Int, book: String = "Café Über 日�
     let data = try Data(contentsOf: out)
     #expect(data.prefix(4) == Data("RIFF".utf8))
     #expect(data.count > 1000)
+}
+
+
+/// Regression (hardware, 2026-12-31): adding to Apple's audiobook-only database kept Apple's header version
+/// 0x02010001 (which implies Apple's 0x48-byte hphs) but wrote libgpod's short hphs and no master playlist.
+/// The shuffle froze and only announced the first playlist. Written databases must be libgpod/nims11-consistent.
+@Test func testWrittenDatabaseIsLibgpodConsistent() throws {
+    let v = try FakeVolume(withRealDatabase: true)
+    let driver = try ShuffleDriver(mountURL: v.root, speech: FakeSpeech())
+    _ = try driver.addTracks([try chapter(v, 1)])
+    let data = try Data(contentsOf: v.url("iPod_Control/iTunes/iTunesSD"))
+    let db = try ITunesSD.decode(data)
+
+    #expect(db.header.version == 0x0200_0003)
+    #expect(db.playlists.first?.kind == .master)
+    #expect(db.playlists.first?.trackIndices == [0, 1])            // master lists every track
+    #expect(db.playlists.dropFirst().allSatisfy { $0.kind == .audiobook })
+
+    // hphs: short layout, counts per libgpod: non-podcast 0xFFFF (no podcasts), master 1, non-audiobook n-audiobooks.
+    let hphs = Int(data.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 0x28, as: UInt32.self) })
+    func u16(_ o: Int) -> UInt16 { data.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: hphs + o, as: UInt16.self) } }
+    func u32(_ o: Int) -> UInt32 { data.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: hphs + o, as: UInt32.self) } }
+    #expect(u32(4) == UInt32(0x14 + 4 * 3))
+    #expect(u16(8) == 3)
+    #expect(u16(0x0C) == 0xFFFF)
+    #expect(u16(0x0E) == 1)
+    #expect(u16(0x10) == 1)
 }
