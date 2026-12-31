@@ -47,6 +47,9 @@ final class AppModel {
     /// Tail of the serial queue every device write goes through (adds, removes, syncs).
     @ObservationIgnored var deviceQueueTail: Task<Void, Never>?
     @ObservationIgnored var installTasks: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored var monitor: DeviceMonitor?
+    /// Volume already auto-synced since it was mounted.
+    @ObservationIgnored var autoSyncedMount: URL?
     @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored let syncLog: SyncLog
     @ObservationIgnored let backupDirectory: URL
@@ -77,8 +80,10 @@ final class AppModel {
         if demoMode { loadDemo(); return }
         log = syncLog.load()
         selection = serverConfig == nil ? .server : .library
+        startDeviceMonitoring()
         await restoreSession()
         if !isLoggedIn { selection = .server }
+        await syncPluggedInDevice()
     }
 
     // MARK: Server config (UserDefaults; tokens live in the Keychain via ABSSession)

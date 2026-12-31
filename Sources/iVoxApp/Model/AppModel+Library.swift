@@ -11,6 +11,12 @@ extension AppModel {
         return books.first { $0.id == p.libraryItemId }
     }
 
+    /// Re-reads the user's progress (after a sync changed it).
+    func refreshProgress() async {
+        guard let session, let all = try? await session.withClient({ try await $0.mediaProgress() }) else { return }
+        progress = Dictionary(all.map { ($0.libraryItemId, $0) }, uniquingKeysWith: { a, b in a.lastUpdate >= b.lastUpdate ? a : b })
+    }
+
     /// Fetches chapters for the hero so it can say "Chapter 8 of 21".
     func loadHeroDetail() async {
         guard let hero = continueListening, let session else { heroDetail = nil; return }

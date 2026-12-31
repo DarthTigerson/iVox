@@ -48,6 +48,7 @@ extension AppModel {
             auth = .signedIn
             await loadLibrary()
             if auth == .signedIn { selection = .library }
+            await syncPluggedInDevice()
         } catch {
             try? await s.logout()
             auth = .needsSignIn(Self.describe(error, signingIn: true))
