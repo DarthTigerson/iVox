@@ -38,6 +38,8 @@ final class AppModel {
     var removing: Set<String> = []
     /// Expanded copy (with chapters) of the "Continue listening" book.
     var heroDetail: ABSBook?
+    /// "Up next" suggestions the user waved away (by suggested book id), until the app quits.
+    var dismissedUpNext: Set<String> = []
     /// Series page open in the Library (nil = the shelf).
     var librarySeries: String?
 

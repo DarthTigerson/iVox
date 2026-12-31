@@ -31,7 +31,9 @@ enum Snapshotter {
                 try? png.write(to: dir.appendingPathComponent("\(name).png"))
             }
         }
-        for (name, view) in windows {
+        // The "Fill my shuffle" plan sheet, hosted on its own.
+        let fill = ("fill-plan", AnyView(FillPlanSheet(plan: model.fillPlan(), onConfirm: {}).environment(model)))
+        for (name, view) in windows + (model.device == nil ? [] : [fill]) {
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.title = name.capitalized
             window.styleMask.remove(.resizable)
