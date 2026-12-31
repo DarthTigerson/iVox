@@ -33,8 +33,8 @@ extension AppModel {
             try Task.checkCancellation()
             installs[id] = .preparing(0)
             let preparer = BookPreparer(cacheDir: BookPreparer.defaultCacheDir)
-            let chapters = try await preparer.prepare(book: book, sourceFiles: sources) { p in
-                Task { @MainActor [weak self] in
+            let chapters = try await preparer.prepare(book: book, sourceFiles: sources) { [weak self] p in
+                Task { @MainActor in
                     if case .preparing = self?.installs[id] { self?.installs[id] = .preparing(p) }
                 }
             }
