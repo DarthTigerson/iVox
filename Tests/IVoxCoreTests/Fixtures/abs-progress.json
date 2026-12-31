@@ -1,0 +1,18 @@
+{
+  "id": "mp-0001",
+  "userId": "e1b2c3d4-0000-4000-8000-000000000001",
+  "libraryItemId": "li-0001",
+  "episodeId": null,
+  "mediaItemId": "book-0001",
+  "mediaItemType": "book",
+  "duration": 75600.5,
+  "progress": 0.25,
+  "currentTime": 18900.125,
+  "isFinished": false,
+  "hideFromContinueListening": false,
+  "ebookLocation": null,
+  "ebookProgress": null,
+  "lastUpdate": 1767200000000,
+  "startedAt": 1767000000000,
+  "finishedAt": null
+}

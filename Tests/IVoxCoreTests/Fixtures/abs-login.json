@@ -1,0 +1,25 @@
+{
+  "user": {
+    "id": "e1b2c3d4-0000-4000-8000-000000000001",
+    "username": "thomas",
+    "email": null,
+    "type": "root",
+    "mediaProgress": [],
+    "seriesHideFromContinueListening": [],
+    "bookmarks": [],
+    "isActive": true,
+    "isLocked": false,
+    "lastSeen": 1767200000000,
+    "createdAt": 1700000000000,
+    "permissions": {"download": true, "update": true, "delete": true, "upload": true, "accessAllLibraries": true, "accessAllTags": true, "accessExplicitContent": true},
+    "librariesAccessible": [],
+    "itemTagsSelected": [],
+    "hasOpenIDLink": false,
+    "refreshToken": "refresh-jwt-xyz",
+    "accessToken": "access-jwt-abc"
+  },
+  "userDefaultLibraryId": "lib-0001",
+  "serverSettings": {"version": "2.30.0"},
+  "ereaderDevices": [],
+  "Source": "docker"
+}

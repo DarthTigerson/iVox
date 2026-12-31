@@ -1,0 +1,12 @@
+{
+  "user": {
+    "id": "usr_legacy",
+    "username": "thomas",
+    "type": "root",
+    "token": "legacy-token-123",
+    "mediaProgress": [],
+    "isActive": true
+  },
+  "userDefaultLibraryId": "lib-0001",
+  "serverSettings": {"version": "2.17.0"}
+}
