@@ -21,21 +21,3 @@ enum Theme {
         .system(style, design: .serif).weight(weight)
     }
 }
-
-/// Large serif page title used at the top of each screen (mockup headers).
-struct PageHeader<Trailing: View>: View {
-    var title: String
-    @ViewBuilder var trailing: () -> Trailing
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.system(size: 28, weight: .semibold, design: .serif))
-            Spacer()
-            trailing()
-        }
-    }
-}
-
-extension PageHeader where Trailing == EmptyView {
-    init(title: String) { self.init(title: title) { EmptyView() } }
-}
