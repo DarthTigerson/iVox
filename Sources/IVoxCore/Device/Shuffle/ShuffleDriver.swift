@@ -346,7 +346,7 @@ public final class ShuffleDriver: DeviceDriver {
 
     // MARK: Helpers
 
-    static func hex(_ v: UInt64) -> String { String((Speakable.fileName(for: v)).dropLast(4)) }
+    static func hex(_ v: UInt64) -> String { String((Speakable.fileName(for: v)).dropLast(4)).lowercased() }
 
     static func newId(_ used: inout Set<UInt64>) -> UInt64 {
         while true {

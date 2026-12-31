@@ -215,7 +215,7 @@ private func chapter(_ v: FakeVolume, _ n: Int, book: String = "Café Über 日�
 
 @Test func testSpeakableFileNameMatchesDbidHex() {
     // Real track dbid (bytes 06 e3 10 f1 3d 6e a0 47 in iTunesSD) → u64 LE hex, 16 digits.
-    #expect(Speakable.fileName(for: 5_161_246_385_283_064_582) == "47a06e3df110e306.wav")
+    #expect(Speakable.fileName(for: 5_161_246_385_283_064_582) == "47A06E3DF110E306.wav")   // as Finder names it on the real device
     #expect(Speakable.fileName(for: 1) == "0000000000000001.wav")
 }
 

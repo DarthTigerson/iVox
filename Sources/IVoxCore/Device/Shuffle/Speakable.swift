@@ -35,7 +35,7 @@ public struct SaySpeechSynthesizer: SpeechSynthesizer {
 /// write_rths/write_lphs comments ("Voiceover Filename also dbid"). FAT is case-insensitive.
 public enum Speakable {
     public static func fileName(for dbid: UInt64) -> String {
-        let hex = String(dbid, radix: 16)
+        let hex = String(dbid, radix: 16).uppercased()   // Finder writes uppercase names
         return String(repeating: "0", count: max(0, 16 - hex.count)) + hex + ".wav"
     }
 
