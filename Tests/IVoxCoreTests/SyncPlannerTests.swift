@@ -83,6 +83,15 @@ private func plan(_ s: [String: TrackStats], previous: SyncSnapshot?, server: AB
     #expect(r.bookmarksToWrite == ["/c1.m4a": 100_000])
     #expect(r.listened == 60)          // iPod listening still counted
     #expect(r.session?.timeListening == 60)
+    #expect(r.session?.currentTime == 700)   // a session moves ABS position; keep the server's
+}
+
+@Test func neverUnfinishABookTheServerMarksFinished() {
+    // ABS says finished (PATCH isFinished:false would reset it to 0); iPod is mid-book.
+    let server = ABSProgress(libraryItemId: "li_1", currentTime: 1800, duration: 1800, progress: 1, isFinished: true, lastUpdate: ms(t0))
+    let r = plan(stats([(0, 300_000), (0, 0), (0, 0)]), previous: nil, server: server)
+    #expect(r.progressToPush == nil)
+    #expect(r.session == nil)
 }
 
 @Test func bookFinished() {

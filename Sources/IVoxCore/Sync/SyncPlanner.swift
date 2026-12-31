@@ -102,6 +102,8 @@ public enum SyncPlanner {
                 let offset = max(0, min(server.currentTime - c.bookStart, c.duration))
                 bookmarks[c.path] = UInt32((offset * 1000).rounded())
             }
+        } else if server?.isFinished == true && !isFinished {
+            // ABS resets position to 0 on isFinished:false — never un-finish a book from the iPod.
         } else {
             let reference = server?.currentTime ?? previousPushed ?? 0
             if abs(position - reference) > positionTolerance || isFinished != (server?.isFinished ?? false) {
@@ -111,9 +113,12 @@ public enum SyncPlanner {
             }
         }
 
+        // ABS also moves the book's position to a session's currentTime, so when the server
+        // won, end the session at the server position (listening time is still counted).
+        let sessionEnd = serverWins ? (server?.currentTime ?? position) : position
         let session: ListeningSession? = listened >= 1
             ? ListeningSession(id: newSessionId(), libraryItemId: id, displayTitle: book.title, displayAuthor: book.author,
-                               duration: book.duration, startTime: baseline, currentTime: position,
+                               duration: book.duration, startTime: max(0, sessionEnd - listened), currentTime: sessionEnd,
                                timeListening: listened, date: now)
             : nil
 
