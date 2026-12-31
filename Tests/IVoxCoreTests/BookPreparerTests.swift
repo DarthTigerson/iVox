@@ -177,6 +177,52 @@ struct BookPreparerTests {
         }
     }
 
+    @Test func testCompactReencodes() async throws {
+        let dir = try tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let src = dir.appendingPathComponent("01.mp3")
+        // stereo 128k MP3 source so -ac 1 / -b:a 64k are observable
+        try run(ffmpegPath, ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100:duration=4",
+                             "-ac", "2", "-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", src.path])
+        let book = ABSBook(id: "li-compact", title: "Compact", author: "A", duration: 4,
+                           chapters: chapters([(0, 2, "A"), (2, 4, "B")]),
+                           audioFiles: [audioFile(1, "01.mp3", 4, "mp3")], sizeBytes: 0)
+        let cache = dir.appendingPathComponent("cache")
+        let original = try await BookPreparer(cacheDir: cache).prepare(book: book, sourceFiles: [src], progress: nil)
+        #expect(original.allSatisfy { $0.url.pathExtension == "mp3" })
+
+        // same cache dir: a different quality must not reuse the original's files
+        let prep = BookPreparer(cacheDir: cache, quality: .compact)
+        #expect(prep.quality == .compact)
+        let compact = try await prep.prepare(book: book, sourceFiles: [src], progress: nil)
+        #expect(compact.count == 2)
+        for ch in compact {
+            #expect(ch.url.pathExtension == "m4a")
+            let data = try run(ffprobePath, ["-v", "error", "-select_streams", "a:0",
+                                             "-show_entries", "stream=codec_name,channels,bit_rate", "-of", "json", ch.url.path])
+            let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+            let stream = try #require((json["streams"] as? [[String: Any]])?.first)
+            #expect(stream["codec_name"] as? String == "aac")
+            #expect(stream["channels"] as? Int == 1)
+            let rate = Int(stream["bit_rate"] as? String ?? "") ?? 0
+            #expect(rate > 40_000 && rate <= 72_000, "bit_rate \(rate)")
+            let p = try probe(ch.url)
+            #expect(abs(p.duration - 2) <= 0.3)
+            #expect(p.tags["media_type"] == "2")
+        }
+        // and switching back re-prepares the original copy
+        let again = try await BookPreparer(cacheDir: cache).prepare(book: book, sourceFiles: [src], progress: nil)
+        #expect(again.allSatisfy { $0.url.pathExtension == "mp3" })
+    }
+
+    @Test func testEstimatedBytes() {
+        let book = ABSBook(id: "e", title: "E", author: "A", duration: 36_000, chapters: [], audioFiles: [],
+                           sizeBytes: 500_000_000)
+        #expect(BookPreparer.estimatedBytes(book, quality: .original) == 500_000_000)
+        // 10 h × 8000 B/s = 288 MB, + 2 %
+        #expect(BookPreparer.estimatedBytes(book, quality: .compact) == 293_760_000)
+        #expect(AudioQuality(rawValue: "compact") == .compact)
+    }
+
     @Test func testOutputFormatChoice() {
         #expect(BookPreparer.outputFormat(codecs: ["mp3"]) == .init(ext: "mp3", reencode: false))
         #expect(BookPreparer.outputFormat(codecs: ["aac"]) == .init(ext: "m4a", reencode: false))

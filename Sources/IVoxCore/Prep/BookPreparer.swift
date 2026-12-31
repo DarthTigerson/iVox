@@ -14,10 +14,17 @@ public struct PreparedChapter: Sendable, Equatable, Codable {
     }
 }
 
+/// How chapters are encoded for the device. `.original` keeps the source audio (stream copy);
+/// `.compact` re-encodes everything to 64 kbps mono AAC (`.m4a`) so more books fit on a 2 GB shuffle.
+public enum AudioQuality: String, Codable, Sendable, CaseIterable {
+    case original, compact
+}
+
 /// Turns an ABS book into one tagged audio file per chapter using ffmpeg.
 ///
 /// - MP3 → `.mp3`, AAC → `.m4a`, both stream-copied (`-c:a copy`, never re-encoded).
 ///   Any other codec (or a chapter mixing codecs) is re-encoded to AAC, since the shuffle plays MP3/AAC only.
+///   With `quality: .compact` every chapter is re-encoded to 64 kbps mono AAC `.m4a` instead.
 /// - Every chapter goes through ffmpeg's concat demuxer with `inpoint`/`outpoint`, which covers whole-file
 ///   copies, single cuts and multi-file joins with one code path. Cover art / other streams are dropped.
 /// - Tags: title "Book – Ch N: Name", album = book, artist/album_artist = author, track = N/total,
@@ -26,11 +33,25 @@ public struct PreparedChapter: Sendable, Equatable, Codable {
 public struct BookPreparer: Sendable {
     public let ffmpegURL: URL
     public let cacheDir: URL
+    public let quality: AudioQuality
     static let reencodeBitrate = "96k"
+    static let compactBitrate = "64k"
+    /// Compact output bytes per second of audio (64 kbit/s).
+    static let compactBytesPerSecond: Double = 8000
     static let formatVersion = 1
 
-    public init(ffmpegURL: URL = URL(fileURLWithPath: "/opt/homebrew/bin/ffmpeg"), cacheDir: URL) {
-        self.ffmpegURL = ffmpegURL; self.cacheDir = cacheDir
+    public init(ffmpegURL: URL = URL(fileURLWithPath: "/opt/homebrew/bin/ffmpeg"), cacheDir: URL,
+                quality: AudioQuality = .original) {
+        self.ffmpegURL = ffmpegURL; self.cacheDir = cacheDir; self.quality = quality
+    }
+
+    /// Expected size on the device: the source size for `.original`, duration × 8 KB/s + 2 % container
+    /// overhead for `.compact`.
+    public static func estimatedBytes(_ book: ABSBook, quality: AudioQuality) -> Int64 {
+        switch quality {
+        case .original: book.sizeBytes
+        case .compact: Int64((max(0, book.duration) * compactBytesPerSecond * 1.02).rounded())
+        }
     }
 
     /// Default cache location: `~/Library/Caches/iVox/books`.
@@ -81,7 +102,9 @@ public struct BookPreparer: Sendable {
         for item in plan {
             try Task.checkCancellation()
             let n = item.chapterIndex + 1
-            let format = Self.outputFormat(codecs: Set(item.segments.map { files[$0.fileIndex].codec }))
+            let format = quality == .compact
+                ? OutputFormat(ext: "m4a", reencode: true)
+                : Self.outputFormat(codecs: Set(item.segments.map { files[$0.fileIndex].codec }))
             let out = dir.appendingPathComponent(String(format: "%03d.%@", n, format.ext))
             let list = dir.appendingPathComponent(String(format: "%03d.concat.txt", n))
             try concatList(item.segments, files: files, sources: sourceFiles)
@@ -90,7 +113,11 @@ public struct BookPreparer: Sendable {
 
             var args = ["-f", "concat", "-safe", "0", "-i", list.path,
                         "-map", "0:a:0", "-vn", "-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1"]
-            args += format.reencode ? ["-c:a", "aac", "-b:a", Self.reencodeBitrate] : ["-c:a", "copy"]
+            switch (quality, format.reencode) {
+            case (.compact, _): args += ["-c:a", "aac", "-b:a", Self.compactBitrate, "-ac", "1"]
+            case (.original, true): args += ["-c:a", "aac", "-b:a", Self.reencodeBitrate]
+            case (.original, false): args += ["-c:a", "copy"]
+            }
             let tags: [(String, String)] = [
                 ("title", "\(book.title) – Ch \(n): \(item.title)"),
                 ("album", book.title),
@@ -141,7 +168,9 @@ public struct BookPreparer: Sendable {
             let mtime = (a?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? -1
             return "\(u.path)|\(size)|\(mtime)"
         }
-        return "v\(Self.formatVersion)|\(book.title)|\(book.author)|\(plan)|\(src)"
+        // quality only joins the key when not .original, so existing caches stay valid
+        let q = quality == .original ? "" : "|q=\(quality.rawValue)"
+        return "v\(Self.formatVersion)\(q)|\(book.title)|\(book.author)|\(plan)|\(src)"
     }
 
     private func loadManifest(dir: URL, key: String) -> [PreparedChapter]? {
