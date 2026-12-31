@@ -6,6 +6,9 @@ enum Screen: String, Hashable, CaseIterable, Identifiable {
     case server, library, onIPod, sync
     var id: String { rawValue }
 
+    /// Rows in the sidebar's nav list. On iPod is reached through the Devices row instead.
+    static let navItems: [Screen] = [.server, .library, .sync]
+
     var title: String {
         switch self {
         case .server: "Server"

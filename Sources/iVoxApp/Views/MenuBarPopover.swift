@@ -5,6 +5,7 @@ import SwiftUI
 struct MenuBarPopover: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         let today = ListeningStats.minutesPerDay(model.log, endingOn: Date(), days: 1).first?.minutes ?? 0
@@ -14,6 +15,13 @@ struct MenuBarPopover: View {
                 Label("iVox", systemImage: "waveform").font(.headline).foregroundStyle(Theme.accent)
                     .labelStyle(.titleAndIcon)
                 Spacer()
+                // The only way into Settings when "Show in Dock" is off (no app menu then).
+                Button {
+                    openSettings()
+                    NSApp.activate()
+                } label: { Image(systemName: "gearshape") }
+                    .buttonStyle(.borderless)
+                    .help("Settings")
                 Button {
                     openWindow(id: "main")
                     NSApp.activate()

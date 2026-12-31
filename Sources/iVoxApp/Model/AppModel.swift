@@ -13,6 +13,8 @@ final class AppModel {
     let deviceDisabled: Bool
     /// `IVOX_DEMO=1`: sample books, log and a fake (driverless) iPod for screenshots. Never writes anything.
     let demoMode: Bool
+    /// `IVOX_SNAPSHOT=<dir>`: render every screen to PNG and quit (see Snapshotter).
+    let snapshotDirectory: URL?
 
     // MARK: State
 
@@ -64,6 +66,7 @@ final class AppModel {
         }
         deviceDisabled = flag("IVOX_DISABLE_DEVICE")
         demoMode = flag("IVOX_DEMO")
+        snapshotDirectory = environment["IVOX_SNAPSHOT"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
         self.defaults = defaults
         syncLog = .default
         backupDirectory = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/iVox-ipod-backups")
@@ -75,11 +78,11 @@ final class AppModel {
 
     /// Called once when the main window appears.
     func start() async {
-        if let dir = ProcessInfo.processInfo.environment["IVOX_SNAPSHOT"], !dir.isEmpty {
+        if let dir = snapshotDirectory {
             Task {
-                await Snapshotter.run(model: self, to: URL(fileURLWithPath: dir),
-                                      extra: [("menubar", AnyView(MenuBarPopover().environment(self)
-                                                  .background(Color(nsColor: .windowBackgroundColor))))])
+                await Snapshotter.run(model: self, to: dir,
+                                      windows: [("menubar", AnyView(MenuBarPopover().environment(self))),
+                                                ("settings", AnyView(SettingsView()))])
             }
         }
         if demoMode { loadDemo(); return }

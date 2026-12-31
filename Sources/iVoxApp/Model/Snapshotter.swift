@@ -5,7 +5,9 @@ import SwiftUI
 /// (no Screen Recording permission needed, unlike `screencapture`), then quits. Dev/QA aid only.
 @MainActor
 enum Snapshotter {
-    static func run(model: AppModel, to dir: URL, extra: [(String, AnyView)] = []) async {
+    /// `extra` views go through ImageRenderer (pure SwiftUI only); `windows` are hosted in a real window and
+    /// drawn with AppKit, which renders native controls (toggles, pickers) that ImageRenderer can't.
+    static func run(model: AppModel, to dir: URL, extra: [(String, AnyView)] = [], windows: [(String, AnyView)] = []) async {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try? await Task.sleep(for: .seconds(2))
         for screen in Screen.allCases {
@@ -21,13 +23,27 @@ enum Snapshotter {
                 try? png.write(to: dir.appendingPathComponent("\(name).png"))
             }
         }
+        for (name, view) in windows {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+            window.title = name.capitalized
+            window.styleMask.remove(.resizable)
+            window.orderFront(nil)
+            try? await Task.sleep(for: .seconds(1))
+            capture(window, to: dir.appendingPathComponent("\(name).png"))
+            window.close()
+        }
         NSApp.terminate(nil)
     }
 
     static func captureMainWindow(to url: URL) {
         guard let window = NSApp.windows.first(where: { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true })
-                ?? NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }),
-              let view = window.contentView?.superview ?? window.contentView,
+                ?? NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain })
+              else { return }
+        capture(window, to: url)
+    }
+
+    static func capture(_ window: NSWindow, to url: URL) {
+        guard let view = window.contentView?.superview ?? window.contentView,
               let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)

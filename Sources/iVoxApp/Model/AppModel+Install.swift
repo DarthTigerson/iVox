@@ -32,6 +32,8 @@ extension AppModel {
 
             try Task.checkCancellation()
             installs[id] = .preparing(0)
+            // TODO(library-v2): pass quality to BookPreparer — BookPreparer(quality:) from `audioQualitySetting`
+            // (Settings › Audio for iPod, "original"/"compact") once IVoxCore's AudioQuality lands.
             let preparer = BookPreparer(cacheDir: BookPreparer.defaultCacheDir)
             let chapters = try await preparer.prepare(book: book, sourceFiles: sources) { [weak self] p in
                 Task { @MainActor in

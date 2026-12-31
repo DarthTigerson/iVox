@@ -83,6 +83,7 @@ extension AppModel {
             try? syncLog.append(entry)
             log = syncLog.load()
             lastReport = report
+            notifySyncFinished(entry)
             if auth != .signedIn { auth = .signedIn }
             await refreshProgress()
         } catch {
@@ -93,8 +94,16 @@ extension AppModel {
 
     /// A failed sync still shows up in the Sync log.
     private func record(error message: String) {
-        try? syncLog.append(SyncLogEntry(date: Date(), listened: 0, books: [], errors: [message]))
+        let entry = SyncLogEntry(date: Date(), listened: 0, books: [], errors: [message])
+        try? syncLog.append(entry)
         log = syncLog.load()
         errorMessage = message
+        notifySyncFinished(entry)
+    }
+
+    /// Notification with the result ("+42 min synced to Audiobookshelf"). Never in demo or snapshot mode.
+    private func notifySyncFinished(_ entry: SyncLogEntry) {
+        guard !demoMode, snapshotDirectory == nil else { return }
+        SyncNotifier.post(entry)
     }
 }
