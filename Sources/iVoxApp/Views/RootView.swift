@@ -13,10 +13,12 @@ struct RootView: View {
         } detail: {
             switch model.selection ?? .library {
             case .server: ServerView()
+            case .library: LibraryView()
             default:
                 Text(model.selection?.title ?? "iVox")
                     .font(.system(.largeTitle, design: .serif))
             }
         }
+        .tint(Theme.accent)
     }
 }

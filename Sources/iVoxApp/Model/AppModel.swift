@@ -64,6 +64,9 @@ final class AppModel {
 
     /// Called once when the main window appears.
     func start() async {
+        if let dir = ProcessInfo.processInfo.environment["IVOX_SNAPSHOT"], !dir.isEmpty {
+            Task { await Snapshotter.run(model: self, to: URL(fileURLWithPath: dir)) }
+        }
         if demoMode { loadDemo(); return }
         log = syncLog.load()
         selection = serverConfig == nil ? .server : .library
@@ -90,5 +93,4 @@ final class AppModel {
         defaults.set(c?.username, forKey: Keys.username)
     }
 
-    func loadDemo() {}
 }
