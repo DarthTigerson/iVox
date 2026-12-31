@@ -14,6 +14,7 @@ struct RootView: View {
             switch model.selection ?? .library {
             case .server: ServerView()
             case .library: LibraryView()
+            case .onIPod: OnIPodView()
             default:
                 Text(model.selection?.title ?? "iVox")
                     .font(.system(.largeTitle, design: .serif))
