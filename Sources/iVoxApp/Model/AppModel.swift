@@ -29,12 +29,17 @@ final class AppModel {
     var log: [SyncLogEntry] = []
     var installs: [String: InstallPhase] = [:]
     var errorMessage: String?
+    /// Expanded copy (with chapters) of the "Continue listening" book.
+    var heroDetail: ABSBook?
 
     var isLoggedIn: Bool { auth.isSignedIn }
 
     // MARK: Engine
 
-    @ObservationIgnored var session: ABSSession?
+    @ObservationIgnored var session: ABSSession? {
+        didSet { coverCache.session = session }
+    }
+    @ObservationIgnored let coverCache = CoverCache()
     @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored let syncLog: SyncLog
     @ObservationIgnored let backupDirectory: URL
@@ -62,6 +67,8 @@ final class AppModel {
         if demoMode { loadDemo(); return }
         log = syncLog.load()
         selection = serverConfig == nil ? .server : .library
+        await restoreSession()
+        if !isLoggedIn { selection = .server }
     }
 
     // MARK: Server config (UserDefaults; tokens live in the Keychain via ABSSession)

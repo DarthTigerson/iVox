@@ -11,8 +11,12 @@ struct RootView: View {
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
         } detail: {
-            Text(model.selection?.title ?? "iVox")
-                .font(.system(.largeTitle, design: .serif))
+            switch model.selection ?? .library {
+            case .server: ServerView()
+            default:
+                Text(model.selection?.title ?? "iVox")
+                    .font(.system(.largeTitle, design: .serif))
+            }
         }
     }
 }
