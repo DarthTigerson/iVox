@@ -47,9 +47,12 @@ struct LibraryItemDTO: Decodable {
     struct Media: Decodable {
         struct Metadata: Decodable {
             struct Author: Decodable { var name: String }
+            struct Series: Decodable { var name: String?; var sequence: String? }
             var title: String?
             var authorName: String?
             var authors: [Author]?
+            var seriesName: String?   // minified + expanded: "Name #seq, Other #2"
+            var series: [Series]?     // expanded only: [{id, name, sequence}]
         }
         var metadata: Metadata
         var duration: Double?
@@ -149,8 +152,16 @@ extension LibraryItemDTO {
             ?? media.metadata.authors?.map(\.name).joined(separator: ", ")
             ?? ""
         let size = media.size ?? size ?? files.reduce(0) { $0 + $1.sizeBytes }
-        return ABSBook(id: id, title: media.metadata.title ?? "", author: author,
+        let m = media.metadata
+        let series = m.series.map { list in
+            list.compactMap { s -> ABSSeriesRef? in
+                guard let name = s.name, !name.isEmpty else { return nil }
+                let seq = s.sequence?.trimmingCharacters(in: .whitespaces)
+                return ABSSeriesRef(name: name, sequence: seq?.isEmpty == false ? seq : nil)
+            }
+        } ?? ABSSeriesRef.parse(seriesName: m.seriesName ?? "")
+        return ABSBook(id: id, title: m.title ?? "", author: author,
                        duration: media.duration ?? files.reduce(0) { $0 + $1.duration },
-                       chapters: chapters, audioFiles: files, sizeBytes: size)
+                       chapters: chapters, audioFiles: files, sizeBytes: size, series: series)
     }
 }

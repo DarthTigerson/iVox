@@ -162,7 +162,8 @@ func absFixture(_ name: String) throws -> Data {
         let books = try await client.books(libraryId: "lib-0001")
         #expect(books.count == 2)
         #expect(books[0] == ABSBook(id: "li-0001", title: "Dune", author: "Frank Herbert", duration: 75600.5,
-                                    chapters: [], audioFiles: [], sizeBytes: 1012345678))
+                                    chapters: [], audioFiles: [], sizeBytes: 1012345678,
+                                    series: [ABSSeriesRef(name: "Dune", sequence: "1")]))
         #expect(books[1].title == "Le Tour du monde en quatre-vingts jours")
         #expect(books[1].author == "Jules Verne")
         let req = try #require(ABSMockURLProtocol.requests(for: base).first)
@@ -190,6 +191,61 @@ func absFixture(_ name: String) throws -> Data {
         let req = try #require(ABSMockURLProtocol.requests(for: base).first)
         #expect(req.path == "/api/items/li-0002")
         #expect(req.url.query?.contains("expanded=1") == true)
+    }
+
+    // MARK: Series (wire format: server/models/Book.js — minified `seriesName` = "Name #seq" joined by ", ",
+    // no "#" when the sequence is empty; expanded `series` = [{id, name, sequence}] with sequence nullable)
+
+    @Test func testParseSeriesNameDecimalAndMultiple() {
+        #expect(ABSSeriesRef.parse(seriesName: "The Expanse #3, Other #1.5") ==
+                [ABSSeriesRef(name: "The Expanse", sequence: "3"), ABSSeriesRef(name: "Other", sequence: "1.5")])
+        #expect(ABSSeriesRef.parse(seriesName: "Solo Series") == [ABSSeriesRef(name: "Solo Series", sequence: nil)])
+        // "#" inside the name: only the last " #<token>" is the sequence
+        #expect(ABSSeriesRef.parse(seriesName: "Book #Club #2") == [ABSSeriesRef(name: "Book #Club", sequence: "2")])
+        #expect(ABSSeriesRef.parse(seriesName: "#1 Ladies Detective Agency #4") ==
+                [ABSSeriesRef(name: "#1 Ladies Detective Agency", sequence: "4")])
+        #expect(ABSSeriesRef.parse(seriesName: "A, B #2") ==
+                [ABSSeriesRef(name: "A", sequence: nil), ABSSeriesRef(name: "B", sequence: "2")])
+        #expect(ABSSeriesRef.parse(seriesName: "") == [])
+        #expect(ABSSeriesRef.parse(seriesName: "  ") == [])
+    }
+
+    @Test func testBooksListDecodesSeries() async throws {
+        let body = Data("""
+        {"results":[
+          {"id":"li-1","mediaType":"book","media":{"metadata":{"title":"Leviathan Wakes","authorName":"James S. A. Corey",
+             "seriesName":"The Expanse #1, Expanse Universe #1.5"},"duration":10}},
+          {"id":"li-2","mediaType":"book","media":{"metadata":{"title":"Solo","authorName":"X","seriesName":""},"duration":1}},
+          {"id":"li-3","mediaType":"book","media":{"metadata":{"title":"No key","authorName":"Y"},"duration":1}}
+        ],"total":3}
+        """.utf8)
+        let (base, session) = ABSMockURLProtocol.make { _ in ABSMockResponse(body: body) }
+        let books = try await ABSClient(baseURL: base, token: "t", session: session).books(libraryId: "lib")
+        #expect(books[0].series == [ABSSeriesRef(name: "The Expanse", sequence: "1"),
+                                    ABSSeriesRef(name: "Expanse Universe", sequence: "1.5")])
+        #expect(books[1].series == [])
+        #expect(books[2].series == [])
+    }
+
+    @Test func testBookExpandedDecodesSeries() async throws {
+        let body = Data("""
+        {"id":"li-9","mediaType":"book","media":{"metadata":{"title":"Caliban's War","authorName":"James S. A. Corey",
+          "series":[{"id":"se-1","name":"The Expanse","sequence":"2"},{"id":"se-2","name":"Loose","sequence":null}],
+          "seriesName":"The Expanse #2, Loose"},
+          "duration":10,"chapters":[],"audioFiles":[]}}
+        """.utf8)
+        let (base, session) = ABSMockURLProtocol.make { _ in ABSMockResponse(body: body) }
+        let book = try await ABSClient(baseURL: base, token: "t", session: session).book(id: "li-9")
+        #expect(book.series == [ABSSeriesRef(name: "The Expanse", sequence: "2"), ABSSeriesRef(name: "Loose", sequence: nil)])
+    }
+
+    @Test func testBookCodableWithoutSeriesKey() throws {
+        let json = Data(#"{"id":"a","title":"T","author":"A","duration":1,"chapters":[],"audioFiles":[],"sizeBytes":2}"#.utf8)
+        let book = try JSONDecoder().decode(ABSBook.self, from: json)
+        #expect(book.series == [])
+        let withSeries = ABSBook(id: "a", title: "T", author: "A", duration: 1, chapters: [], audioFiles: [], sizeBytes: 2,
+                                 series: [ABSSeriesRef(name: "S", sequence: "1")])
+        #expect(try JSONDecoder().decode(ABSBook.self, from: JSONEncoder().encode(withSeries)) == withSeries)
     }
 
     @Test func testDownloadAudioFile() async throws {

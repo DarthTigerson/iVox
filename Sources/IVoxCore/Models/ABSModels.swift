@@ -34,6 +34,32 @@ public struct ABSLibrary: Codable, Sendable, Equatable {
     public init(id: String, name: String, mediaType: String) { self.id = id; self.name = name; self.mediaType = mediaType }
 }
 
+/// A book's membership in a series. `sequence` is ABS's free-form string ("1", "2.5"), nil when unset.
+public struct ABSSeriesRef: Codable, Sendable, Equatable, Hashable {
+    public var name: String
+    public var sequence: String?
+
+    public init(name: String, sequence: String?) { self.name = name; self.sequence = sequence }
+
+    /// Parses ABS's minified `seriesName` ("The Expanse #3, Other #1.5"; "Solo Series" has no sequence).
+    /// The server builds it as `name #sequence` joined by ", " (server/models/Book.js `get seriesName`),
+    /// so the sequence is the token after the *last* " #" of each part; a name may itself contain "#".
+    public static func parse(seriesName: String) -> [ABSSeriesRef] {
+        seriesName.components(separatedBy: ", ").compactMap { raw in
+            let part = raw.trimmingCharacters(in: .whitespaces)
+            guard !part.isEmpty else { return nil }
+            if let r = part.range(of: " #", options: .backwards) {
+                let seq = String(part[r.upperBound...])
+                let name = part[..<r.lowerBound].trimmingCharacters(in: .whitespaces)
+                if !seq.isEmpty, !seq.contains(where: \.isWhitespace), !name.isEmpty {
+                    return ABSSeriesRef(name: name, sequence: seq)
+                }
+            }
+            return ABSSeriesRef(name: part, sequence: nil)
+        }
+    }
+}
+
 /// A book with everything needed to prepare it for a device.
 public struct ABSBook: Codable, Sendable, Equatable, Identifiable {
     public var id: String            // libraryItemId
@@ -43,11 +69,29 @@ public struct ABSBook: Codable, Sendable, Equatable, Identifiable {
     public var chapters: [ABSChapter]
     public var audioFiles: [ABSAudioFile]
     public var sizeBytes: Int64
+    /// Series the book belongs to, in ABS order (group under the first). Empty when standalone.
+    public var series: [ABSSeriesRef] = []
 
     public init(id: String, title: String, author: String, duration: Double,
-                chapters: [ABSChapter], audioFiles: [ABSAudioFile], sizeBytes: Int64) {
+                chapters: [ABSChapter], audioFiles: [ABSAudioFile], sizeBytes: Int64,
+                series: [ABSSeriesRef] = []) {
         self.id = id; self.title = title; self.author = author; self.duration = duration
         self.chapters = chapters; self.audioFiles = audioFiles; self.sizeBytes = sizeBytes
+        self.series = series
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, title, author, duration, chapters, audioFiles, sizeBytes, series }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        author = try c.decode(String.self, forKey: .author)
+        duration = try c.decode(Double.self, forKey: .duration)
+        chapters = try c.decode([ABSChapter].self, forKey: .chapters)
+        audioFiles = try c.decode([ABSAudioFile].self, forKey: .audioFiles)
+        sizeBytes = try c.decode(Int64.self, forKey: .sizeBytes)
+        series = try c.decodeIfPresent([ABSSeriesRef].self, forKey: .series) ?? []
     }
 }
 
