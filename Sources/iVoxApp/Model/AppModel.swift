@@ -78,8 +78,8 @@ final class AppModel {
         if let dir = ProcessInfo.processInfo.environment["IVOX_SNAPSHOT"], !dir.isEmpty {
             Task {
                 await Snapshotter.run(model: self, to: URL(fileURLWithPath: dir),
-                                      extra: [("menubar", AnyView(MenuBarPopover().environment(self)
-                                                  .background(Color(nsColor: .windowBackgroundColor))))])
+                                      windows: [("menubar", AnyView(MenuBarPopover().environment(self))),
+                                                ("settings", AnyView(SettingsView()))])
             }
         }
         if demoMode { loadDemo(); return }

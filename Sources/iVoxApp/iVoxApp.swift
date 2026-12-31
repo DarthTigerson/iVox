@@ -3,11 +3,13 @@ import SwiftUI
 
 @main
 struct IVoxApp: App {
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @ViewState private var model = AppModel()
 
     init() {
-        // Running the bare binary (not the .app) still gets a Dock icon and a key window.
-        NSApplication.shared.setActivationPolicy(.regular)
+        // Explicit even for the default: the bare binary (not the .app) needs .regular for a Dock icon and a key window.
+        // "Show in Dock" off → .accessory (menu bar only); the MenuBarExtra below is always present.
+        NSApplication.shared.setActivationPolicy(AppSettings.showInDock() ? .regular : .accessory)
     }
 
     var body: some Scene {
@@ -25,5 +27,16 @@ struct IVoxApp: App {
             Image(systemName: model.syncing ? "arrow.triangle.2.circlepath" : "waveform")
         }
         .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView()
+        }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Again here: SwiftUI settles the activation policy during launch, after App.init.
+        AppSettings.applyDockPolicy(AppSettings.showInDock())
     }
 }
