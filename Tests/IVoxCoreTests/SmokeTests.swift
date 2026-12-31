@@ -1,8 +1,6 @@
-import XCTest
+import Testing
 @testable import IVoxCore
 
-final class SmokeTests: XCTestCase {
-    func testModelsCompile() {
-        XCTAssertEqual(DeviceKind.shuffle4G.rawValue, "shuffle4G")
-    }
+@Test func modelsCompile() {
+    #expect(DeviceKind.shuffle4G.rawValue == "shuffle4G")
 }
