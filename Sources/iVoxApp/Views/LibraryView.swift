@@ -113,7 +113,6 @@ struct LibraryView: View {
     private var shelfHeader: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(search.isEmpty ? "On the shelf" : "Results").font(.system(size: 22, weight: .regular, design: .serif))
-            Text("\(shelf.count)").font(.callout).foregroundStyle(.secondary).monospacedDigit()
             Spacer()
             Menu {
                 Picker("Sort", selection: $sort) {

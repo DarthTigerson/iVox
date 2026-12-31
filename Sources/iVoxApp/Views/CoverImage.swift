@@ -52,6 +52,7 @@ struct CoverImage: View {
                         .font(.system(size: max(6, w * 0.05), weight: .semibold))
                         .tracking(1)
                         .lineLimit(1)
+                        .padding(.bottom, w * 0.11)   // leave room for the status badge in the corner
                 }
                 .foregroundStyle(.white)
                 .padding(w * 0.08)

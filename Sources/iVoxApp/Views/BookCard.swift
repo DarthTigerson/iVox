@@ -17,7 +17,6 @@ struct BookCard: View {
                 .opacity(finished ? 0.62 : 1)
                 .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
                 .overlay(alignment: .bottomLeading) { badge.padding(8) }
-                .overlay(alignment: .topLeading) { if finished { FinishedRibbon() } }
                 .overlay(alignment: .topTrailing) {
                     if model.device?.contains(book.id) == true {
                         Image(systemName: "ipodshuffle.gen4")
@@ -61,7 +60,17 @@ struct BookCard: View {
     @ViewBuilder
     private var badge: some View {
         // Reading keeps the progress ring; finished books get the ribbon instead.
-        if let p = model.progress[book.id], !p.isFinished, model.readStatus(book) == .reading {
+        if model.readStatus(book) == .finished {
+            // Bottom-corner badge (a top ribbon covered cover titles).
+            Label("Finished", systemImage: "checkmark")
+                .labelStyle(.titleAndIcon)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Theme.shuffleTeal.opacity(0.9), in: Capsule())
+                .accessibilityLabel("Finished")
+        } else if let p = model.progress[book.id], !p.isFinished, model.readStatus(book) == .reading {
             HStack(spacing: 4) {
                 ProgressRing(fraction: p.progress).frame(width: 11, height: 11)
                 Text("\(Int((p.progress * 100).rounded()))%")
