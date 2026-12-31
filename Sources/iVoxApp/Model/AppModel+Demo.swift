@@ -48,6 +48,8 @@ extension AppModel {
         device = DeviceStatus(mountURL: URL(fileURLWithPath: "/Volumes/IPOD"), name: "iPod shuffle", kind: .shuffle4G,
                               totalBytes: 2_000_000_000, freeBytes: 882_000_000, books: onDevice,
                               positions: Dictionary(uniqueKeysWithValues: onDevice.map { ($0.libraryItemId, progress[$0.libraryItemId]?.currentTime ?? 0) }))
+        deviceIdentity = DeviceIdentity(serial: "CC4KDFDM", colour: .orange, modelName: "iPod shuffle (4th generation)",
+                                        familyId: DeviceIdentityLookup.shuffle4GFamilyId)
         installs[books[6].id] = .preparing(0.64)
 
         let cal = Calendar.current

@@ -31,7 +31,7 @@ struct OnIPodView: View {
     private func content(_ device: DeviceStatus) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                DeviceCard(device: device)
+                DeviceCard(device: device, identity: model.deviceIdentity)
                 LastSyncRow()
                 Divider()
                 Banner(symbol: "exclamationmark.triangle.fill", tint: .orange,

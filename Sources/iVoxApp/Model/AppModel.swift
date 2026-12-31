@@ -27,6 +27,8 @@ final class AppModel {
     var progress: [String: ABSProgress] = [:]
     var loadingBooks = false
     var device: DeviceStatus?
+    /// Serial, colour and model of the connected shuffle as macOS recorded it (nil when unknown / none).
+    var deviceIdentity: DeviceIdentity?
     var syncing = false
     var lastReport: SyncReport?
     var log: [SyncLogEntry] = []
