@@ -90,7 +90,24 @@ public final class ABSClient: Sendable {
         try fm.moveItem(at: tmp, to: destination)
     }
 
+    /// GET /api/items/:id/cover (optionally resized server-side with `width`) → image bytes.
+    /// Throws `ABSError.http(404)` when the book has no cover.
+    public func cover(itemId: String, width: Int? = nil) async throws -> Data {
+        try await get(["api", "items", itemId, "cover"],
+                      query: width.map { [URLQueryItem(name: "width", value: String($0))] } ?? [])
+    }
+
     // MARK: Progress
+
+    /// GET /api/me → the user's progress for every book (podcast episode progress is skipped).
+    public func mediaProgress() async throws -> [ABSProgress] {
+        let me = try Self.decode(MeResponseDTO.self, try await get(["api", "me"]))
+        return (me.mediaProgress ?? []).compactMap { p in
+            guard p.episodeId == nil, let id = p.libraryItemId else { return nil }
+            return ABSProgress(libraryItemId: id, currentTime: p.currentTime ?? 0, duration: p.duration ?? 0,
+                               progress: p.progress ?? 0, isFinished: p.isFinished ?? false, lastUpdate: p.lastUpdate ?? 0)
+        }
+    }
 
     /// GET /api/me/progress/:id — nil when the user has no progress for the item (404).
     public func progress(itemId: String) async throws -> ABSProgress? {
