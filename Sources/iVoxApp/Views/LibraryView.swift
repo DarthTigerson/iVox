@@ -7,6 +7,7 @@ struct LibraryView: View {
     @ViewState private var search = ""
     @AppStorage("librarySort") private var sort: LibrarySort = .library
     @AppStorage("libraryLayout") private var layout: LibraryLayout = .grid
+    @AppStorage("libraryFilter") private var filter: ReadFilter = .all
 
     var body: some View {
         Group {
@@ -23,7 +24,7 @@ struct LibraryView: View {
                 content
             }
         }
-        .navigationTitle("Library")
+        .navigationTitle(model.librarySeries ?? "Library")
         .searchable(text: $search, placement: .toolbar, prompt: "Search library")
         .toolbar {
             ToolbarItem {
@@ -47,30 +48,54 @@ struct LibraryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 banners
-                if search.isEmpty, let hero = model.continueListening {
-                    ContinueListeningHero(book: hero)
-                }
-                shelfHeader
-                if shelf.isEmpty {
-                    Text("No books match “\(search)”.").foregroundStyle(.secondary).padding(.vertical, 30)
-                        .frame(maxWidth: .infinity)
-                } else if layout == .grid {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 180, maximum: 240), spacing: 26, alignment: .top)],
-                              alignment: .leading, spacing: 30) {
-                        ForEach(shelf) { BookCard(book: $0) }
-                    }
+                if let series = model.librarySeries {
+                    SeriesView(name: series, filter: $filter, layout: layout, search: search)
                 } else {
-                    LazyVStack(spacing: 0) {
-                        ForEach(shelf) { book in
-                            BookRow(book: book)
-                            Divider()
-                        }
-                    }
+                    shelfContent
                 }
             }
             .padding(.horizontal, 26)
             .padding(.vertical, 20)
         }
+    }
+
+    @ViewBuilder
+    private var shelfContent: some View {
+        if search.isEmpty, filter == .all, let hero = model.continueListening {
+            ContinueListeningHero(book: hero)
+        }
+        shelfHeader
+        ReadFilterChips(filter: $filter, books: searched)
+        let shelf = self.shelf
+        if shelf.isEmpty {
+            Text(emptyText).foregroundStyle(.secondary).padding(.vertical, 30)
+                .frame(maxWidth: .infinity)
+        } else if layout == .grid {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 180, maximum: 240), spacing: 26, alignment: .top)],
+                      alignment: .leading, spacing: 30) {
+                ForEach(shelf) { item in
+                    switch item {
+                    case .single(let book): BookCard(book: book)
+                    case .series(let name, let books): SeriesStackCard(name: name, books: books)
+                    }
+                }
+            }
+        } else {
+            LazyVStack(spacing: 0) {
+                ForEach(shelf) { item in
+                    switch item {
+                    case .single(let book): BookRow(book: book)
+                    case .series(let name, let books): SeriesRow(name: name, books: books)
+                    }
+                    Divider()
+                }
+            }
+        }
+    }
+
+    private var emptyText: String {
+        if !search.isEmpty { return "No books match “\(search)”." }
+        return "No \(filter.title.lowercased()) books."
     }
 
     @ViewBuilder
@@ -88,7 +113,7 @@ struct LibraryView: View {
     private var shelfHeader: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(search.isEmpty ? "On the shelf" : "Results").font(.system(size: 22, weight: .regular, design: .serif))
-            Text("\(shelf.count)").font(.callout).foregroundStyle(.secondary)
+            Text("\(shelf.count)").font(.callout).foregroundStyle(.secondary).monospacedDigit()
             Spacer()
             Menu {
                 Picker("Sort", selection: $sort) {
@@ -103,11 +128,21 @@ struct LibraryView: View {
         }
     }
 
-    private var shelf: [ABSBook] {
+    static func matches(_ book: ABSBook, search: String) -> Bool {
         let q = search.trimmingCharacters(in: .whitespaces)
-        let filtered = q.isEmpty ? model.books : model.books.filter {
-            $0.title.localizedCaseInsensitiveContains(q) || $0.author.localizedCaseInsensitiveContains(q)
-        }
+        return q.isEmpty || book.title.localizedCaseInsensitiveContains(q) || book.author.localizedCaseInsensitiveContains(q)
+            || book.series.contains { $0.name.localizedCaseInsensitiveContains(q) }
+    }
+
+    /// Books matching the search (chip counts use this).
+    private var searched: [ABSBook] { model.books.filter { Self.matches($0, search: search) } }
+
+    /// Cards: searched + sorted books, grouped into series stacks, filtered by read status.
+    private var shelf: [ShelfItem] {
+        Shelf.items(sorted(searched), progress: model.progress, filter: filter)
+    }
+
+    private func sorted(_ filtered: [ABSBook]) -> [ABSBook] {
         switch sort {
         case .library: return filtered
         case .title: return filtered.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }

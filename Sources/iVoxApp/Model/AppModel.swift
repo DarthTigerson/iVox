@@ -27,6 +27,8 @@ final class AppModel {
     var progress: [String: ABSProgress] = [:]
     var loadingBooks = false
     var device: DeviceStatus?
+    /// Serial, colour and model of the connected shuffle as macOS recorded it (nil when unknown / none).
+    var deviceIdentity: DeviceIdentity?
     var syncing = false
     var lastReport: SyncReport?
     var log: [SyncLogEntry] = []
@@ -36,6 +38,10 @@ final class AppModel {
     var removing: Set<String> = []
     /// Expanded copy (with chapters) of the "Continue listening" book.
     var heroDetail: ABSBook?
+    /// "Up next" suggestions the user waved away (by suggested book id), until the app quits.
+    var dismissedUpNext: Set<String> = []
+    /// Series page open in the Library (nil = the shelf).
+    var librarySeries: String?
 
     var isLoggedIn: Bool { auth.isSignedIn }
 

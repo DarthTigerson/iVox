@@ -32,12 +32,15 @@ extension AppModel {
         guard let d = driver, d.mountURL.standardizedFileURL.path == url.standardizedFileURL.path else { return }
         driver = nil
         device = nil
+        deviceIdentity = nil
         autoSyncedMount = nil
     }
 
     private func attach(_ url: URL) {
         guard let d = try? ShuffleDriver(mountURL: url, speech: SaySpeechSynthesizer(), backupDirectory: backupDirectory) else { return }
         driver = d
+        // Read-only lookup in macOS's com.apple.iPod defaults; nil → drawn as silver.
+        deviceIdentity = DeviceIdentityLookup.current(familyId: nil)
         Task {
             await refreshDevice()
             await autoSync(url)

@@ -16,6 +16,7 @@ struct SyncLogView: View {
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12) {
+                        ShelfSuggestions().padding(.bottom, 6)
                         ForEach(model.log) { SyncLogRow(entry: $0) }
                     }
                     .padding(.horizontal, 26)

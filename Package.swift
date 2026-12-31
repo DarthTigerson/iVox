@@ -12,7 +12,8 @@ let package = Package(
     targets: [
         .target(name: "IVoxCore"),
         .executableTarget(name: "ivox-cli", dependencies: ["IVoxCore"]),
-        .executableTarget(name: "iVox", dependencies: ["IVoxCore"], path: "Sources/iVoxApp"),
+        .executableTarget(name: "iVox", dependencies: ["IVoxCore"], path: "Sources/iVoxApp",
+                         resources: [.copy("Resources/iPods")]),
         .testTarget(name: "IVoxCoreTests", dependencies: ["IVoxCore"], resources: [.copy("Fixtures")]),
     ]
 )

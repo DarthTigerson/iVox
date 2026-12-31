@@ -8,7 +8,8 @@ struct DeviceRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            IPodIllustration().frame(width: 34, height: 34).opacity(model.device == nil ? 0.45 : 1)
+            DeviceArtwork(colour: model.device == nil ? nil : (model.deviceIdentity?.colour ?? .silver))
+                .frame(width: 34, height: 34).opacity(model.device == nil ? 0.45 : 1)
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.device?.name ?? AppModel.deviceName).font(.callout.weight(.semibold))
                 HStack(spacing: 4) {

@@ -4,6 +4,7 @@ import SwiftUI
 /// Mockup D: the iPod with capacity, the last sync, a Finder warning and the books on it.
 struct OnIPodView: View {
     @Environment(AppModel.self) private var model
+    @ViewState private var fillPlan: [ABSBook]?
 
     var body: some View {
         Group {
@@ -20,6 +21,11 @@ struct OnIPodView: View {
             }
         }
         .navigationTitle("On iPod")
+        .sheet(isPresented: Binding(get: { fillPlan != nil }, set: { if !$0 { fillPlan = nil } })) {
+            if let plan = fillPlan {
+                FillPlanSheet(plan: plan) { model.addAll(plan) }
+            }
+        }
         .toolbar {
             if model.device != nil {
                 ToolbarItem { StatusDot(text: model.syncing ? "Syncing…" : "Connected", color: model.syncing ? .orange : .green).padding(.horizontal, 6) }
@@ -31,14 +37,20 @@ struct OnIPodView: View {
     private func content(_ device: DeviceStatus) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                DeviceCard(device: device)
+                DeviceCard(device: device, identity: model.deviceIdentity)
                 LastSyncRow()
+                ShelfSuggestions()
                 Divider()
                 Banner(symbol: "exclamationmark.triangle.fill", tint: .orange,
                        text: "Don’t sync this iPod with Finder — it erases iVox books and resets positions.")
                 HStack {
                     Text("Audiobooks").font(.system(size: 20, weight: .semibold))
                     Spacer()
+                    Button { fillPlan = model.fillPlan() } label: { Label("Fill my shuffle", systemImage: "wand.and.stars") }
+                        .buttonStyle(.borderless)
+                        .disabled(!model.isLoggedIn || model.books.isEmpty)
+                        .help("Fill the free space with books you’re reading and the next ones in your series")
+                        .padding(.trailing, 10)
                     Button { model.selection = .library } label: { Label("Add books", systemImage: "plus") }
                         .buttonStyle(.borderless)
                 }

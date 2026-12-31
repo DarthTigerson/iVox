@@ -5,21 +5,31 @@ import IVoxCore
 /// UserDefaults or a device (the demo iPod has no driver, so add/remove/sync are no-ops).
 extension AppModel {
     func loadDemo() {
-        let samples: [(String, String, Double, Int64)] = [
-            ("The Sun Archive", "Mira Calder", 10.3, 412), ("The Salt House", "Beatrice Fen", 7.2, 288),
-            ("Slow Voltage", "Theo Larkin", 11.4, 456), ("Green Hours", "Leona Ash", 8.9, 356),
-            ("North of Sound", "Jonas Rook", 9.65, 386), ("A Quiet Orbit", "Eden Matsuda", 8.0, 320),
-            ("Wild Signals", "Nora Vale", 6.05, 242), ("Paper Lanterns", "Ito Haruka", 12.5, 1900),
-            ("The Long Field", "Sam Okafor", 5.5, 220), ("Glass Weather", "Ines Moreau", 9.1, 364),
+        // (title, author, hours, MB, series, sequence)
+        let samples: [(String, String, Double, Int64, String?, String?)] = [
+            ("The Sun Archive", "Mira Calder", 10.3, 412, nil, nil), ("The Salt House", "Beatrice Fen", 7.2, 288, nil, nil),
+            ("Slow Voltage", "Theo Larkin", 11.4, 456, nil, nil), ("Green Hours", "Leona Ash", 8.9, 356, nil, nil),
+            ("North of Sound", "Jonas Rook", 9.65, 386, "The Sound Trilogy", "1"),
+            ("A Quiet Orbit", "Eden Matsuda", 8.0, 320, "Orbit Cycle", "2"),
+            ("Wild Signals", "Nora Vale", 6.05, 242, nil, nil), ("Paper Lanterns", "Ito Haruka", 12.5, 1900, nil, nil),
+            ("The Long Field", "Sam Okafor", 5.5, 220, "Long Field Saga", "1"), ("Glass Weather", "Ines Moreau", 9.1, 364, nil, nil),
+            ("Harvest Light", "Sam Okafor", 6.2, 200, "Long Field Saga", "2"),
+            ("Winter Acre", "Sam Okafor", 7.0, 240, "Long Field Saga", "3"),
+            ("Far Orbit", "Eden Matsuda", 8.4, 330, "Orbit Cycle", "3"),
+            ("The Last Orbit", "Eden Matsuda", 9.0, 350, "Orbit Cycle", "4"),
+            ("First Light", "Eden Matsuda", 7.5, 300, "Orbit Cycle", "1"),
+            ("Under the Sound", "Jonas Rook", 9.0, 360, "The Sound Trilogy", "2"),
+            ("Beyond the Sound", "Jonas Rook", 10.1, 404, "The Sound Trilogy", "3"),
         ]
         books = samples.enumerated().map { i, s in
             let dur = s.2 * 3600
             let n = 16 + i
             let chapters = (0..<n).map { c in ABSChapter(id: c, start: dur / Double(n) * Double(c), end: dur / Double(n) * Double(c + 1), title: "Chapter \(c + 1)") }
-            return ABSBook(id: "demo-\(i)", title: s.0, author: s.1, duration: dur, chapters: chapters, audioFiles: [], sizeBytes: s.3 * 1_000_000)
+            return ABSBook(id: "demo-\(i)", title: s.0, author: s.1, duration: dur, chapters: chapters, audioFiles: [], sizeBytes: s.3 * 1_000_000,
+                           series: s.4.map { [ABSSeriesRef(name: $0, sequence: s.5)] } ?? [])
         }
         let now = Int64(Date().timeIntervalSince1970 * 1000)
-        for (i, f) in [(0, 0.34), (1, 0.54), (3, 0.75), (4, 0.62), (5, 0.18), (8, 1.0)] {
+        for (i, f) in [(0, 0.34), (1, 0.54), (3, 0.75), (4, 0.62), (5, 0.18), (8, 1.0), (9, 1.0), (14, 1.0)] {
             let b = books[i]
             progress[b.id] = ABSProgress(libraryItemId: b.id, currentTime: b.duration * f, duration: b.duration,
                                          progress: f, isFinished: f >= 1, lastUpdate: now - Int64(i) * 3_600_000)
@@ -30,7 +40,7 @@ extension AppModel {
         selectedLibraryId = "lib"
         auth = .signedIn
 
-        let onDevice = [0, 4, 5].map { i -> BookOnDevice in
+        let onDevice = [0, 4, 5, 8].map { i -> BookOnDevice in
             let b = books[i]
             return BookOnDevice(libraryItemId: b.id, title: b.title, author: b.author, duration: b.duration,
                                 chapters: b.chapters.map { DeviceChapter(index: $0.id, path: "/iPod_Control/Music/F00/IVOX\($0.id).m4a", bookStart: $0.start, duration: $0.end - $0.start) })
@@ -38,6 +48,8 @@ extension AppModel {
         device = DeviceStatus(mountURL: URL(fileURLWithPath: "/Volumes/IPOD"), name: "iPod shuffle", kind: .shuffle4G,
                               totalBytes: 2_000_000_000, freeBytes: 882_000_000, books: onDevice,
                               positions: Dictionary(uniqueKeysWithValues: onDevice.map { ($0.libraryItemId, progress[$0.libraryItemId]?.currentTime ?? 0) }))
+        deviceIdentity = DeviceIdentity(serial: "CC4KDFDM", colour: .orange, modelName: "iPod shuffle (4th generation)",
+                                        familyId: DeviceIdentityLookup.shuffle4GFamilyId)
         installs[books[6].id] = .preparing(0.64)
 
         let cal = Calendar.current
@@ -47,8 +59,15 @@ extension AppModel {
             let b = books[[0, 4, 5][i % 3]]
             return SyncLogEntry(date: date, listened: m * 60,
                                 books: [.init(libraryItemId: b.id, title: b.title, listened: m * 60, position: b.duration * 0.3,
-                                              finishedChapters: i == 6 ? [6] : [], isFinished: false)],
+                                              finishedChapters: i == 6 ? [6] : [], isFinished: false)]
+                                    // The latest sync finished The Long Field (#1 of a series) → "Up next" + "Ready to remove".
+                                    + (i == 6 ? [.init(libraryItemId: books[8].id, title: books[8].title, listened: 1500,
+                                                       position: books[8].duration, finishedChapters: [], isFinished: true)] : []),
                                 errors: i == 2 ? ["Glass Weather: The server answered with error 503."] : [])
         }
+
+        // Library order: a series stack and a finished book in the first row of the shelf.
+        let front = [0, 8, 9, 5]
+        books = front.map { books[$0] } + books.enumerated().filter { !front.contains($0.offset) }.map(\.element)
     }
 }

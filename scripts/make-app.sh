@@ -12,6 +12,13 @@ APP=build/iVox.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/iVox"
+# SwiftPM resource bundle (iPod pictures). The app looks for it in Contents/Resources (see DeviceArt.swift).
+RES_BUNDLE="$(dirname "$BIN")/iVox_iVox.bundle"
+if [[ -d "$RES_BUNDLE" ]]; then
+    cp -R "$RES_BUNDLE" "$APP/Contents/Resources/"
+else
+    echo "warning: $RES_BUNDLE not found; the app will draw the iPod instead" >&2
+fi
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

@@ -37,9 +37,42 @@ extension AppModel {
         guard let device else { return .noDevice }
         if device.contains(book.id) { return .onDevice }
         if let phase = installs[book.id], phase.isActive { return .installing }
-        let reserved = installs.compactMap { id, phase in phase.isActive ? books.first { $0.id == id }?.sizeBytes : nil }.reduce(0, +)
-        let free = device.freeBytes - reserved
-        if book.sizeBytes > free { return .tooBig(needed: book.sizeBytes, free: max(0, free)) }
+        let free = device.freeBytes - reservedBytes
+        let needed = estimatedSize(book)
+        if needed > free { return .tooBig(needed: needed, free: max(0, free)) }
         return nil
+    }
+
+    /// Encoding chosen in Settings › Audio for iPod.
+    var audioQuality: AudioQuality { audioQualitySetting == .compact ? .compact : .original }
+
+    /// Expected size on the iPod with the current audio setting.
+    func estimatedSize(_ book: ABSBook) -> Int64 { BookPreparer.estimatedBytes(book, quality: audioQuality) }
+
+    /// Space the adds in progress will take.
+    var reservedBytes: Int64 {
+        installs.compactMap { id, phase in phase.isActive ? books.first { $0.id == id }.map(estimatedSize) : nil }.reduce(0, +)
+    }
+
+    func readStatus(_ book: ABSBook) -> ReadStatus { Shelf.status(book, progress: progress) }
+}
+
+extension AppModel {
+    /// Books of `series` (grouped under their first series, like the shelf) in reading order.
+    func books(inSeries series: String) -> [ABSBook] {
+        Shelf.sortedBySequence(books.filter { $0.series.first?.name == series }, series: series)
+    }
+
+    /// Opens a series page in the Library.
+    func openSeries(_ name: String) {
+        librarySeries = name
+        selection = .library
+    }
+}
+
+extension ABSBook {
+    /// "#3" for its place in `series`, nil without a sequence.
+    func sequenceLabel(in series: String) -> String? {
+        self.series.first { $0.name == series }?.sequence.flatMap { $0.isEmpty ? nil : "#\($0)" }
     }
 }
