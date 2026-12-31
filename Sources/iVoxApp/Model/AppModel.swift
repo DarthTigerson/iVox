@@ -29,6 +29,8 @@ final class AppModel {
     var log: [SyncLogEntry] = []
     var installs: [String: InstallPhase] = [:]
     var errorMessage: String?
+    /// Books being removed from the iPod right now.
+    var removing: Set<String> = []
     /// Expanded copy (with chapters) of the "Continue listening" book.
     var heroDetail: ABSBook?
 
@@ -40,6 +42,11 @@ final class AppModel {
         didSet { coverCache.session = session }
     }
     @ObservationIgnored let coverCache = CoverCache()
+    /// Driver for the connected iPod (nil when none, when detection is disabled, and in demo mode).
+    @ObservationIgnored var driver: ShuffleDriver?
+    /// Tail of the serial queue every device write goes through (adds, removes, syncs).
+    @ObservationIgnored var deviceQueueTail: Task<Void, Never>?
+    @ObservationIgnored var installTasks: [String: Task<Void, Never>] = [:]
     @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored let syncLog: SyncLog
     @ObservationIgnored let backupDirectory: URL
