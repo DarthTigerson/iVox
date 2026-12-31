@@ -1,0 +1,38 @@
+#!/bin/zsh
+# Builds build/iVox.app from the SwiftPM `iVox` product (Command Line Tools only, no Xcode.app).
+# Usage: scripts/make-app.sh [debug|release]   (default release)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+CONFIG="${1:-release}"
+
+swift build -c "$CONFIG" --product iVox
+BIN="$(swift build -c "$CONFIG" --product iVox --show-bin-path)/iVox"
+
+APP=build/iVox.app
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN" "$APP/Contents/MacOS/iVox"
+
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>app.ivox.iVox</string>
+    <key>CFBundleName</key><string>iVox</string>
+    <key>CFBundleDisplayName</key><string>iVox</string>
+    <key>CFBundleExecutable</key><string>iVox</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+</dict>
+</plist>
+PLIST
+
+codesign -s - --force --deep "$APP"
+echo "Built $APP"
