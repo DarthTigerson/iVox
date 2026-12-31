@@ -1,0 +1,106 @@
+import Foundation
+import Security
+
+public struct ServerConfig: Codable, Sendable, Equatable {
+    public var baseURL: URL
+    public var username: String
+    public init(baseURL: URL, username: String) { self.baseURL = baseURL; self.username = username }
+}
+
+/// Where tokens live. The app uses `KeychainStore`; tests use memory.
+public protocol SecretStore: Sendable {
+    func get(_ key: String) -> String?
+    func set(_ value: String?, for key: String) throws
+}
+
+public struct KeychainStore: SecretStore {
+    public let service: String
+    public init(service: String = "app.ivox.abs") { self.service = service }
+
+    private func query(_ key: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: key]
+    }
+
+    public func get(_ key: String) -> String? {
+        var q = query(key)
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    public func set(_ value: String?, for key: String) throws {
+        SecItemDelete(query(key) as CFDictionary)
+        guard let value else { return }
+        var q = query(key)
+        q[kSecValueData as String] = Data(value.utf8)
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        let status = SecItemAdd(q as CFDictionary, nil)
+        guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+    }
+}
+
+/// A logged-in connection to one ABS server. Refreshes expired access tokens once and retries.
+public actor ABSSession: ProgressService {
+    public let config: ServerConfig
+    private let secrets: SecretStore
+    private let urlSession: URLSession
+
+    public static func accessKey(_ base: URL) -> String { "access|\(base.absoluteString)" }
+    public static func refreshKey(_ base: URL) -> String { "refresh|\(base.absoluteString)" }
+
+    public init(config: ServerConfig, secrets: SecretStore = KeychainStore(), urlSession: URLSession = .shared) {
+        self.config = config; self.secrets = secrets; self.urlSession = urlSession
+    }
+
+    public var isLoggedIn: Bool { secrets.get(Self.accessKey(config.baseURL)) != nil }
+
+    public func login(password: String) async throws {
+        let t = try await ABSClient.loginTokens(baseURL: config.baseURL, username: config.username, password: password, session: urlSession)
+        try store(t)
+    }
+
+    /// A permanent API key from ABS settings (no refresh needed).
+    public func useAPIKey(_ key: String) throws {
+        try secrets.set(key, for: Self.accessKey(config.baseURL))
+        try secrets.set(nil, for: Self.refreshKey(config.baseURL))
+    }
+
+    public func logout() throws {
+        try secrets.set(nil, for: Self.accessKey(config.baseURL))
+        try secrets.set(nil, for: Self.refreshKey(config.baseURL))
+    }
+
+    /// Current client (for URLs such as covers; may hold an expired token).
+    public func client() -> ABSClient {
+        ABSClient(baseURL: config.baseURL, token: secrets.get(Self.accessKey(config.baseURL)), session: urlSession)
+    }
+
+    public func withClient<T: Sendable>(_ body: @Sendable (ABSClient) async throws -> T) async throws -> T {
+        do {
+            return try await body(client())
+        } catch ABSError.unauthorized {
+            guard let refresh = secrets.get(Self.refreshKey(config.baseURL)) else { throw ABSError.unauthorized }
+            try store(try await ABSClient.refreshTokens(baseURL: config.baseURL, refreshToken: refresh, session: urlSession))
+            return try await body(client())
+        }
+    }
+
+    private func store(_ t: ABSAuthTokens) throws {
+        try secrets.set(t.accessToken, for: Self.accessKey(config.baseURL))
+        if let r = t.refreshToken { try secrets.set(r, for: Self.refreshKey(config.baseURL)) }
+    }
+
+    // MARK: ProgressService
+
+    public func progress(itemId: String) async throws -> ABSProgress? {
+        try await withClient { try await $0.progress(itemId: itemId) }
+    }
+    public func updateProgress(_ p: ABSProgress) async throws {
+        try await withClient { try await $0.updateProgress(p) }
+    }
+    public func syncLocalSession(_ s: ListeningSession, deviceName: String) async throws {
+        try await withClient { try await $0.syncLocalSession(s, deviceName: deviceName) }
+    }
+}
