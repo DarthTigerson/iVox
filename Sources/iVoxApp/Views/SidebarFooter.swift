@@ -6,15 +6,12 @@ struct SidebarFooter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Devices").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            Button { model.selection = .onIPod } label: { DeviceRow() }
-                .buttonStyle(.plain)
             Divider()
             StatusDot(text: "Audiobookshelf", color: serverColor)
                 .help(model.serverConfig?.baseURL.absoluteString ?? "Not connected")
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.bottom, 12)
     }
 
     private var serverColor: Color {
