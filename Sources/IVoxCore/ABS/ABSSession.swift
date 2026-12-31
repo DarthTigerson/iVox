@@ -35,7 +35,13 @@ public struct KeychainStore: SecretStore {
         guard let value else { return }
         var q = query(key)
         q[kSecValueData as String] = Data(value.utf8)
-        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        // Development builds are ad-hoc signed, so the signature changes on every build and a per-app ACL
+        // makes macOS prompt for the login password again. An open ACL lets any iVox build read it without
+        // prompting (trade-off: other apps running as this user could read this ABS token too).
+        var access: SecAccess?
+        if SecAccessCreate("iVox Audiobookshelf token" as CFString, nil, &access) == errSecSuccess, let access {
+            q[kSecAttrAccess as String] = access
+        }
         let status = SecItemAdd(q as CFDictionary, nil)
         guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
     }
@@ -46,6 +52,16 @@ public actor ABSSession: ProgressService {
     public let config: ServerConfig
     private let secrets: SecretStore
     private let urlSession: URLSession
+    /// Keychain reads can show a macOS password prompt, so each secret is read at most once per session.
+    private var cache: [String: String?] = [:]
+
+    private func secret(_ key: String) -> String? {
+        if let hit = cache[key] { return hit }
+        let v = secrets.get(key); cache[key] = v; return v
+    }
+    private func setSecret(_ value: String?, _ key: String) throws {
+        try secrets.set(value, for: key); cache[key] = value
+    }
 
     public static func accessKey(_ base: URL) -> String { "access|\(base.absoluteString)" }
     public static func refreshKey(_ base: URL) -> String { "refresh|\(base.absoluteString)" }
@@ -54,7 +70,7 @@ public actor ABSSession: ProgressService {
         self.config = config; self.secrets = secrets; self.urlSession = urlSession
     }
 
-    public var isLoggedIn: Bool { secrets.get(Self.accessKey(config.baseURL)) != nil }
+    public var isLoggedIn: Bool { secret(Self.accessKey(config.baseURL)) != nil }
 
     public func login(password: String) async throws {
         let t = try await ABSClient.loginTokens(baseURL: config.baseURL, username: config.username, password: password, session: urlSession)
@@ -63,33 +79,33 @@ public actor ABSSession: ProgressService {
 
     /// A permanent API key from ABS settings (no refresh needed).
     public func useAPIKey(_ key: String) throws {
-        try secrets.set(key, for: Self.accessKey(config.baseURL))
-        try secrets.set(nil, for: Self.refreshKey(config.baseURL))
+        try setSecret(key, Self.accessKey(config.baseURL))
+        try setSecret(nil, Self.refreshKey(config.baseURL))
     }
 
     public func logout() throws {
-        try secrets.set(nil, for: Self.accessKey(config.baseURL))
-        try secrets.set(nil, for: Self.refreshKey(config.baseURL))
+        try setSecret(nil, Self.accessKey(config.baseURL))
+        try setSecret(nil, Self.refreshKey(config.baseURL))
     }
 
     /// Current client (for URLs such as covers; may hold an expired token).
     public func client() -> ABSClient {
-        ABSClient(baseURL: config.baseURL, token: secrets.get(Self.accessKey(config.baseURL)), session: urlSession)
+        ABSClient(baseURL: config.baseURL, token: secret(Self.accessKey(config.baseURL)), session: urlSession)
     }
 
     public func withClient<T: Sendable>(_ body: @Sendable (ABSClient) async throws -> T) async throws -> T {
         do {
             return try await body(client())
         } catch ABSError.unauthorized {
-            guard let refresh = secrets.get(Self.refreshKey(config.baseURL)) else { throw ABSError.unauthorized }
+            guard let refresh = secret(Self.refreshKey(config.baseURL)) else { throw ABSError.unauthorized }
             try store(try await ABSClient.refreshTokens(baseURL: config.baseURL, refreshToken: refresh, session: urlSession))
             return try await body(client())
         }
     }
 
     private func store(_ t: ABSAuthTokens) throws {
-        try secrets.set(t.accessToken, for: Self.accessKey(config.baseURL))
-        if let r = t.refreshToken { try secrets.set(r, for: Self.refreshKey(config.baseURL)) }
+        try setSecret(t.accessToken, Self.accessKey(config.baseURL))
+        if let r = t.refreshToken { try setSecret(r, Self.refreshKey(config.baseURL)) }
     }
 
     // MARK: ProgressService

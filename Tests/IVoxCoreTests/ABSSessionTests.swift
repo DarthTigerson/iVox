@@ -66,3 +66,21 @@ private func loginBody(access: String, refresh: String?) -> Data {
     #expect(await s.isLoggedIn == false)
     #expect(secrets.get(ABSSession.accessKey(base)) == nil)
 }
+
+final class CountingSecrets: SecretStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [String: String] = [:]
+    private(set) var reads = 0
+    func get(_ key: String) -> String? { lock.withLock { reads += 1; return values[key] } }
+    func set(_ value: String?, for key: String) throws { lock.withLock { values[key] = value } }
+}
+
+/// Each Keychain read can show a macOS password prompt, so read each secret at most once per session.
+@Test func sessionReadsEachSecretOnlyOnce() async throws {
+    let secrets = CountingSecrets()
+    let base = URL(string: "https://abs.example")!
+    try secrets.set("a1", for: ABSSession.accessKey(base))
+    let s = ABSSession(config: ServerConfig(baseURL: base, username: "t"), secrets: secrets)
+    for _ in 0..<5 { _ = await s.isLoggedIn; _ = await s.client() }
+    #expect(secrets.reads == 1)
+}
