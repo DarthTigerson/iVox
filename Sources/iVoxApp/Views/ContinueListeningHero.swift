@@ -47,12 +47,14 @@ struct ContinueListeningHero: View {
         }
         .padding(28)
         .background {
-            ZStack {
+            ZStack(alignment: .leading) {
                 Theme.heroGradient
+                // Rings centred on the cover (28 pt padding + half of the 168 pt cover).
                 ForEach(0..<5) { i in
-                    Circle().strokeBorder(.white.opacity(0.05), lineWidth: 1)
-                        .frame(width: 180 + CGFloat(i) * 70)
-                        .offset(x: -230)
+                    let d = 220 + CGFloat(i) * 70
+                    Circle().strokeBorder(.white.opacity(0.06), lineWidth: 1)
+                        .frame(width: d, height: d)
+                        .offset(x: 28 + 84 - d / 2)
                 }
             }
         }

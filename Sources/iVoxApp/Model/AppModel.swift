@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import IVoxCore
 import Observation
 
@@ -75,7 +76,11 @@ final class AppModel {
     /// Called once when the main window appears.
     func start() async {
         if let dir = ProcessInfo.processInfo.environment["IVOX_SNAPSHOT"], !dir.isEmpty {
-            Task { await Snapshotter.run(model: self, to: URL(fileURLWithPath: dir)) }
+            Task {
+                await Snapshotter.run(model: self, to: URL(fileURLWithPath: dir),
+                                      extra: [("menubar", AnyView(MenuBarPopover().environment(self)
+                                                  .background(Color(nsColor: .windowBackgroundColor))))])
+            }
         }
         if demoMode { loadDemo(); return }
         log = syncLog.load()

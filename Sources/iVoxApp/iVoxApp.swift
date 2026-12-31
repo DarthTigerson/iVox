@@ -18,5 +18,12 @@ struct IVoxApp: App {
         }
         .defaultSize(width: 1080, height: 720)
         .windowToolbarStyle(.unified)
+
+        MenuBarExtra {
+            MenuBarPopover().environment(model)
+        } label: {
+            Image(systemName: model.syncing ? "arrow.triangle.2.circlepath" : "waveform")
+        }
+        .menuBarExtraStyle(.window)
     }
 }
