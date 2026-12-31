@@ -16,7 +16,7 @@ struct InstallingBookRow: View {
             }
             Spacer(minLength: 12)
             InstallProgressView(phase: phase).frame(width: 210)
-            Text(Format.bytes(book.sizeBytes)).font(.callout).foregroundStyle(.secondary).monospacedDigit().frame(width: 70, alignment: .trailing)
+            Text(Format.bytes(model.estimatedSize(book))).font(.callout).foregroundStyle(.secondary).monospacedDigit().frame(width: 70, alignment: .trailing)
             Button { model.cancelInstall(book.id) } label: { Image(systemName: "xmark").font(.callout.weight(.semibold)) }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)

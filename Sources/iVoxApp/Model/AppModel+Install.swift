@@ -25,16 +25,16 @@ extension AppModel {
             installs[id] = .downloading(0)
             let book = try await session.withClient { try await $0.book(id: id) }
             guard !book.audioFiles.isEmpty else { throw AppError.noAudio }
-            let needed = book.audioFiles.reduce(Int64(0)) { $0 + $1.sizeBytes }
+            let quality = audioQuality
+            let sourceBytes = book.audioFiles.reduce(Int64(0)) { $0 + $1.sizeBytes }
+            let needed = quality == .original ? max(sourceBytes, book.sizeBytes) : BookPreparer.estimatedBytes(book, quality: quality)
             if let d = device, needed > d.freeBytes { throw DeviceError.insufficientSpace(needed: needed, free: d.freeBytes) }
 
             let sources = try await download(book, session: session)
 
             try Task.checkCancellation()
             installs[id] = .preparing(0)
-            // TODO(library-v2): pass quality to BookPreparer — BookPreparer(quality:) from `audioQualitySetting`
-            // (Settings › Audio for iPod, "original"/"compact") once IVoxCore's AudioQuality lands.
-            let preparer = BookPreparer(cacheDir: BookPreparer.defaultCacheDir)
+            let preparer = BookPreparer(cacheDir: BookPreparer.defaultCacheDir, quality: quality)
             let chapters = try await preparer.prepare(book: book, sourceFiles: sources) { [weak self] p in
                 Task { @MainActor in
                     if case .preparing = self?.installs[id] { self?.installs[id] = .preparing(p) }

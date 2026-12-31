@@ -38,7 +38,7 @@ struct ContinueListeningHero: View {
                 .frame(maxWidth: 360)
                 HStack(spacing: 10) {
                     AddToIPodButton(book: book, prominentOnDark: true)
-                    Text(Format.bytes(book.sizeBytes)).font(.caption).foregroundStyle(.white.opacity(0.7))
+                    Text(Format.bytes(model.estimatedSize(book))).font(.caption).foregroundStyle(.white.opacity(0.7))
                 }
                 .padding(.top, 6)
             }

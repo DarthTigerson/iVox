@@ -36,6 +36,8 @@ final class AppModel {
     var removing: Set<String> = []
     /// Expanded copy (with chapters) of the "Continue listening" book.
     var heroDetail: ABSBook?
+    /// Series page open in the Library (nil = the shelf).
+    var librarySeries: String?
 
     var isLoggedIn: Bool { auth.isSignedIn }
 

@@ -1,4 +1,5 @@
 import AppKit
+import IVoxCore
 import SwiftUI
 
 /// `IVOX_SNAPSHOT=<folder>`: visits every screen, has the window draw itself into `<folder>/<screen>.png`
@@ -14,6 +15,13 @@ enum Snapshotter {
             model.selection = screen
             try? await Task.sleep(for: .seconds(1.5))
             captureMainWindow(to: dir.appendingPathComponent("\(screen.rawValue).png"))
+        }
+        // A series page (the first stack on the shelf).
+        if let series = Shelf.items(model.books, progress: model.progress, filter: .all).lazy.compactMap(\.seriesName).first {
+            model.openSeries(series)
+            try? await Task.sleep(for: .seconds(1.5))
+            captureMainWindow(to: dir.appendingPathComponent("series.png"))
+            model.librarySeries = nil
         }
         for (name, view) in extra {
             let r = ImageRenderer(content: view)
