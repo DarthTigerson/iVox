@@ -5,12 +5,15 @@ import IVoxCore
 extension AppModel {
     var syncBlockedReason: String? {
         if syncing { return "A sync is running" }
-        if device == nil { return "No iPod connected" }
+        if device == nil { return noDeviceText }
         if driver == nil { return "iPod not available" }
         if !isLoggedIn { return "Sign in to Audiobookshelf first" }
         return nil
     }
     var canSync: Bool { syncBlockedReason == nil }
+
+    /// "No iPod connected", or "Incompatible iPod connected" when an iPod iVox can't drive yet is plugged in.
+    var noDeviceText: String { incompatibleIPod == nil ? "No iPod connected" : "Incompatible iPod connected" }
 
     // MARK: Detection
 
@@ -21,14 +24,21 @@ extension AppModel {
                                 onUnmount: { [weak self] in self?.volumeUnmounted($0) })
         let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
         if let url = ShuffleDriver.detect(in: volumes).first { attach(url) }
+        incompatibleIPod = IPodVolume.detect(in: volumes).first { ShuffleDriver.detect(in: [$0]).isEmpty }
     }
 
     func volumeMounted(_ url: URL) {
-        guard !deviceDisabled, driver == nil, !ShuffleDriver.detect(in: [url]).isEmpty else { return }
+        guard !deviceDisabled else { return }
+        if ShuffleDriver.detect(in: [url]).isEmpty {
+            if !IPodVolume.detect(in: [url]).isEmpty { incompatibleIPod = url }
+            return
+        }
+        guard driver == nil else { return }
         attach(url)
     }
 
     func volumeUnmounted(_ url: URL) {
+        if incompatibleIPod?.standardizedFileURL.path == url.standardizedFileURL.path { incompatibleIPod = nil }
         guard let d = driver, d.mountURL.standardizedFileURL.path == url.standardizedFileURL.path else { return }
         driver = nil
         device = nil

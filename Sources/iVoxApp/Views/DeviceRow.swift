@@ -15,9 +15,11 @@ struct DeviceRow: View {
             if model.device == nil {
                 // Nothing plugged in: no picture or model name, since it could be any supported iPod.
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("No iPod connected").font(.callout.weight(.semibold))
+                    Text(model.noDeviceText).font(.callout.weight(.semibold))
                     if model.deviceDisabled {
                         Text("Detection off").font(.caption).foregroundStyle(.secondary)
+                    } else if model.incompatibleIPod != nil {
+                        Text("Only iPod shuffle (4th gen) for now").font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 4)

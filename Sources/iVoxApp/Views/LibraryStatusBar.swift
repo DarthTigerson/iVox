@@ -39,7 +39,7 @@ struct LibraryStatusBar: View {
             parts.append("\(d.books.count) on iPod")
             parts.append("\(Format.bytes(d.freeBytes)) free")
         } else {
-            parts.append("No iPod connected")
+            parts.append(model.noDeviceText)
         }
         return parts.joined(separator: " · ")
     }

@@ -12,10 +12,12 @@ struct OnIPodView: View {
                 content(device)
             } else {
                 ContentUnavailableView {
-                    Label("No iPod connected", systemImage: "cable.connector.slash")
+                    Label(model.noDeviceText, systemImage: model.incompatibleIPod == nil ? "cable.connector.slash" : "exclamationmark.triangle")
                 } description: {
                     Text(model.deviceDisabled
                          ? "iPod detection is turned off for this launch (IVOX_DISABLE_DEVICE)."
+                         : model.incompatibleIPod != nil
+                         ? "iVox works with the iPod shuffle (4th generation) for now. Support for more iPods is on the way."
                          : "Plug in your iPod. iVox sends your listening to Audiobookshelf as soon as it appears.")
                 }
             }

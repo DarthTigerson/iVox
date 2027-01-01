@@ -125,7 +125,7 @@ extension AppModel {
 extension AppModel {
     /// Why Eject is unavailable right now (nil = can eject).
     var ejectBlockedReason: String? {
-        if device == nil { return "No iPod connected" }
+        if device == nil { return noDeviceText }
         if syncing { return "Wait for the sync to finish" }
         if !installs.isEmpty { return "Wait until the book has been added" }
         return nil

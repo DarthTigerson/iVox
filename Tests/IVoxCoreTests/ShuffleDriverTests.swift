@@ -67,6 +67,15 @@ private func chapter(_ v: FakeVolume, _ n: Int, book: String = "Café Über 日�
     #expect(ShuffleDriver.detect(in: [real.root, empty.root]) == [real.root])
 }
 
+@Test func testIPodVolumeFindsAnyIPodButNotOtherDisks() throws {
+    let shuffle = try FakeVolume(withRealDatabase: true)
+    let otherIPod = try FakeVolume()   // iPod_Control but no shuffle database, like a nano 7G
+    let disk = FileManager.default.temporaryDirectory.appendingPathComponent("not-ipod-\(UUID())")
+    try FileManager.default.createDirectory(at: disk, withIntermediateDirectories: true)
+    #expect(IPodVolume.detect(in: [shuffle.root, otherIPod.root, disk]) == [shuffle.root, otherIPod.root])
+    #expect(ShuffleDriver.detect(in: [otherIPod.root]).isEmpty)
+}
+
 @Test func testAddTracksCopiesFilesAndReadsBack() throws {
     let v = try FakeVolume()
     let speech = FakeSpeech()

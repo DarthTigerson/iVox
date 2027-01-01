@@ -93,6 +93,13 @@ extension AppModel {
             deviceIdentity = nil
             installs = [:]
         }
+        // `IVOX_DEMO_INCOMPATIBLE=1`: nothing iVox can drive, but an unsupported iPod is plugged in.
+        if ProcessInfo.processInfo.environment["IVOX_DEMO_INCOMPATIBLE"] == "1" {
+            device = nil
+            deviceIdentity = nil
+            installs = [:]
+            incompatibleIPod = URL(fileURLWithPath: "/Volumes/iPod")
+        }
 
         let cal = Calendar.current
         let minutes: [Double] = [38, 72, 41, 95, 63, 30, 42]

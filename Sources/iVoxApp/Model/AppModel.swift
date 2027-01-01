@@ -31,6 +31,8 @@ final class AppModel {
     var device: DeviceStatus?
     /// Serial, colour and model of the connected shuffle as macOS recorded it (nil when unknown / none).
     var deviceIdentity: DeviceIdentity?
+    /// An iPod iVox can't drive yet (e.g. an iPod nano) is plugged in at this mount point.
+    var incompatibleIPod: URL?
     /// True while an Eject is in progress.
     var ejecting = false
     /// Owner-chosen case colour per serial, when the serial table guesses wrong. Stored in UserDefaults.
