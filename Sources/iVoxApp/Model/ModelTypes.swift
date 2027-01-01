@@ -89,7 +89,7 @@ struct DeviceStatus: Equatable {
     var totalBytes: Int64
     var freeBytes: Int64
     var books: [BookOnDevice]
-    /// Position (seconds) the iPod holds for each book, from the last sync/add.
+    /// Position (seconds) the iPod holds for each book: the last sync/add, plus listening on the iPod since.
     var positions: [String: Double]
 
     var usedBytes: Int64 { max(0, totalBytes - freeBytes) }

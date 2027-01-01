@@ -43,18 +43,33 @@ extension AppModel {
     func refreshDevice() async {
         guard let driver else { if !demoMode { device = nil }; return }
         let store = StateStore.default(for: driver.kind)
-        let read = await Task.detached { () -> (Int64, Int64, IVoxState)? in
+        let read = await Task.detached { () -> (Int64, Int64, IVoxState, [String: Double])? in
             guard let cap = try? driver.capacity() else { return nil }
-            return (cap.total, cap.free, store.load())
+            let state = store.load()
+            return (cap.total, cap.free, state, Self.livePositions(state: state, driver: driver))
         }.value
         guard self.driver === driver else { return }   // unplugged meanwhile
-        guard let (total, free, state) = read else {
+        guard let (total, free, state, positions) = read else {
             errorMessage = "The iPod couldn't be read. Was it unplugged?"
             return
         }
         device = DeviceStatus(mountURL: driver.mountURL, name: Self.deviceName, kind: driver.kind,
-                              totalBytes: total, freeBytes: free, books: state.books,
-                              positions: state.snapshot?.pushedPosition ?? [:])
+                              totalBytes: total, freeBytes: free, books: state.books, positions: positions)
+    }
+
+    /// Where the iPod's bookmarks put each book now: the last pushed position, moved on by any listening
+    /// since (read-only; the same reading of iTunesStats a sync does). Falls back to the pushed positions
+    /// when the stats can't be read.
+    nonisolated static func livePositions(state: IVoxState, driver: ShuffleDriver) -> [String: Double] {
+        var positions = state.snapshot?.pushedPosition ?? [:]
+        guard let stats = try? driver.readStats() else { return positions }
+        let byPath = Dictionary(stats.map { ($0.path, $0) }, uniquingKeysWith: { $1 })
+        for book in state.books {
+            let r = SyncPlanner.plan(book: book, stats: byPath, previous: state.snapshot, server: nil, now: Date(),
+                                     newSessionId: { "" })
+            positions[book.libraryItemId] = r.devicePosition
+        }
+        return positions
     }
 
     /// Removes a book (files + database entries) from the iPod.

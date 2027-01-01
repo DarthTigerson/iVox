@@ -71,8 +71,8 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var shelfContent: some View {
-        if scope == .all, search.isEmpty, filter == .all, let hero = model.continueListening {
-            ContinueListeningHero(book: hero)
+        if scope == .all, search.isEmpty, filter == .all, case let heroBooks = model.heroBooks, !heroBooks.isEmpty {
+            ContinueListeningHero(books: heroBooks)
         }
         LibraryFilterBar(scope: $scope, filter: $filter, sort: $sort, books: countedBooks)
         switch scope {

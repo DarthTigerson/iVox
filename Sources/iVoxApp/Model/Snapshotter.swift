@@ -26,6 +26,7 @@ enum Snapshotter {
             captureMainWindow(to: dir.appendingPathComponent("library-\(scope.rawValue).png"))
         }
         if let savedScope { UserDefaults.standard.set(savedScope, forKey: scopeKey) } else { UserDefaults.standard.removeObject(forKey: scopeKey) }
+        await captureHeroStates(model: model, to: dir)
         // Detail pages: the first series stack on the shelf, a collection and an author.
         var details: [(String, LibraryDetail)] = []
         if let series = Shelf.items(model.books, progress: model.progress, filter: .all).lazy.compactMap(\.seriesName).first {
@@ -61,6 +62,35 @@ enum Snapshotter {
             window.close()
         }
         NSApp.terminate(nil)
+    }
+
+    /// The Continue-listening hero in each iPod state (`hero-<state>.png`), put on by editing the demo model
+    /// and restored afterwards.
+    static func captureHeroStates(model: AppModel, to dir: URL) async {
+        guard let hero = model.continueListening, let saved = model.device else { return }
+        let savedInstalls = model.installs
+        let server = model.progress[hero.id]?.currentTime ?? 0
+        var missing = saved
+        missing.books.removeAll { $0.libraryItemId == hero.id }
+        var low = missing
+        low.freeBytes = 180_000_000
+        var behind = saved
+        behind.positions[hero.id] = server - 4 * 60
+        var ahead = saved
+        ahead.positions[hero.id] = server + 8 * 60
+        let states: [(String, DeviceStatus?, InstallPhase?)] = [
+            ("synced", saved, nil), ("missing", missing, nil), ("behind", behind, nil), ("ahead", ahead, nil),
+            ("adding", missing, .preparing(0.55)), ("disconnected", nil, nil), ("low-space", low, nil),
+        ]
+        for (name, device, phase) in states {
+            model.device = device
+            model.installs = savedInstalls
+            model.installs[hero.id] = phase
+            try? await Task.sleep(for: .seconds(1))
+            captureMainWindow(to: dir.appendingPathComponent("hero-\(name).png"))
+        }
+        model.device = saved
+        model.installs = savedInstalls
     }
 
     static func captureMainWindow(to url: URL) {

@@ -1,5 +1,6 @@
-import Foundation
+import AppKit
 import IVoxCore
+import SwiftUI
 
 /// `IVOX_DEMO=1` sample data for screenshots. Nothing here touches the network, the Keychain,
 /// UserDefaults or a device (the demo iPod has no driver, so add/remove/sync are no-ops).
@@ -43,7 +44,8 @@ extension AppModel {
             progress[b.id] = ABSProgress(libraryItemId: b.id, currentTime: b.duration * f, duration: b.duration,
                                          progress: f, isFinished: f >= 1, lastUpdate: now - Int64(i) * 3_600_000)
         }
-        heroDetail = books[0]
+        for b in books { heroDetails[b.id] = b }
+        if let cover = Self.demoCover(title: books[0].title, author: books[0].author) { coverCache.store(cover, for: books[0].id) }
         serverConfig = ServerConfig(baseURL: URL(string: "https://abs.example.com")!, username: "reader")
         libraries = [ABSLibrary(id: "lib", name: "Audiobooks", mediaType: "book")]
         selectedLibraryId = "lib"
@@ -87,5 +89,32 @@ extension AppModel {
         // Library order: a series stack and a finished book in the first row of the shelf.
         let front = [0, 8, 9, 5]
         books = front.map { books[$0] } + books.enumerated().filter { !front.contains($0.offset) }.map(\.element)
+    }
+
+    /// A drawn cover for the Continue-listening book, so the hero's blurred-cover background shows in demo snapshots.
+    static func demoCover(title: String, author: String) -> NSImage? {
+        let art = ZStack {
+            LinearGradient(stops: [.init(color: Color(red: 0.07, green: 0.04, blue: 0.12), location: 0),
+                                   .init(color: Color(red: 0.31, green: 0.05, blue: 0.19), location: 0.3),
+                                   .init(color: Color(red: 0.83, green: 0.08, blue: 0.25), location: 0.55),
+                                   .init(color: Color(red: 1.0, green: 0.33, blue: 0.25), location: 0.78),
+                                   .init(color: Color(red: 0.13, green: 0.04, blue: 0.14), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+            Circle().fill(LinearGradient(colors: [Color(red: 1, green: 0.96, blue: 0.79), Color(red: 1, green: 0.62, blue: 0.42)],
+                                         startPoint: .top, endPoint: .bottom))
+                .frame(width: 190).offset(y: 50)
+            Rectangle().fill(Color(red: 0.09, green: 0.05, blue: 0.2)).frame(height: 120).offset(y: 180)
+            VStack {
+                Text(title.uppercased()).font(.system(size: 54, weight: .black, design: .serif))
+                    .multilineTextAlignment(.center).foregroundStyle(.white)
+                Spacer()
+                Text(author.uppercased()).font(.system(size: 20, weight: .bold)).tracking(4).foregroundStyle(.white)
+            }
+            .padding(.vertical, 34).padding(.horizontal, 24)
+        }
+        .frame(width: 480, height: 480)
+        let r = ImageRenderer(content: art)
+        r.scale = 1
+        return r.nsImage
     }
 }

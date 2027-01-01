@@ -14,6 +14,9 @@ final class CoverCache {
 
     func cached(_ id: String) -> NSImage? { images[id] }
 
+    /// Puts an image in the memory cache (demo mode's generated covers).
+    func store(_ image: NSImage, for id: String) { images[id] = image }
+
     func image(for id: String) async -> NSImage? {
         if let img = images[id] { return img }
         if missing.contains(id) { return nil }

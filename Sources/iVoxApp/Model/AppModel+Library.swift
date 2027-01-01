@@ -3,13 +3,15 @@ import IVoxCore
 
 extension AppModel {
     /// The most recently progressed, unfinished book in the current library.
-    var continueListening: ABSBook? {
-        let ids = Set(books.map(\.id))
-        guard let p = progress.values
-            .filter({ !$0.isFinished && $0.progress > 0 && ids.contains($0.libraryItemId) })
-            .max(by: { $0.lastUpdate < $1.lastUpdate }) else { return nil }
-        return books.first { $0.id == p.libraryItemId }
+    var continueListening: ABSBook? { heroBooks.first }
+
+    /// Books being listened to (Shelf status "reading"), most recently listened first: the hero's pages.
+    var heroBooks: [ABSBook] {
+        Array(books.filter { readStatus($0) == .reading }
+            .sorted { (progress[$0.id]?.lastUpdate ?? 0) > (progress[$1.id]?.lastUpdate ?? 0) }
+            .prefix(Self.heroPageLimit))
     }
+    static let heroPageLimit = 10
 
     /// Re-reads the user's progress (after a sync changed it).
     func refreshProgress() async {
@@ -44,11 +46,10 @@ extension AppModel {
     }
     var todayMinutes: Double { weekDays.last?.minutes ?? 0 }
 
-    /// Fetches chapters for the hero so it can say "Chapter 8 of 21".
-    func loadHeroDetail() async {
-        guard let hero = continueListening, let session else { heroDetail = nil; return }
-        if heroDetail?.id == hero.id { return }
-        heroDetail = try? await session.withClient { try await $0.book(id: hero.id) }
+    /// Fetches chapters for a hero page so it can say "Chapter 8 of 21" (the first page when `id` is nil).
+    func loadHeroDetail(_ id: String? = nil) async {
+        guard let id = id ?? continueListening?.id, heroDetails[id] == nil, let session else { return }
+        if let book = try? await session.withClient({ try await $0.book(id: id) }) { heroDetails[id] = book }
     }
 
     /// "Chapter 8 of 21" for a position in a book with chapters (nil without chapters).
