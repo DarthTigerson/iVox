@@ -328,6 +328,7 @@ private struct HeroPodColumn: View {
                     .opacity(state == .disconnected ? 0.7 : 1)
                     .padding(.top, -6)
                     .padding(.bottom, 4)
+                    .help(model.deviceModelLabel ?? "iPod")
                 Text(model.device?.name ?? AppModel.deviceName)
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)

@@ -105,6 +105,14 @@ extension AppModel {
     /// Revision of the connected iPod (picks the right shade of its colour).
     var deviceRevision: ShuffleRevision? { override?.0 ?? deviceIdentity?.revision }
 
+    /// Apple's name for the connected model with its colour: "Orange iPod shuffle (4th generation, 2010)".
+    var deviceModelLabel: String? {
+        guard deviceIdentity != nil else { return nil }
+        let colour = deviceColour?.displayName ?? "Silver"
+        let gen = deviceRevision.map { "4th generation, \($0.title)" } ?? "4th generation"
+        return "\(colour) iPod shuffle (\(gen))"
+    }
+
     /// nil = back to automatic (serial lookup).
     func setDeviceColour(_ choice: (ShuffleRevision, IPodColour)?) {
         guard let id = deviceIdentity else { return }

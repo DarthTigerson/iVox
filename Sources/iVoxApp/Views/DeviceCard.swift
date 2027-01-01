@@ -71,7 +71,7 @@ struct DeviceCard: View {
     private var subtitle: String {
         var parts: [String] = []
         if identity != nil { parts.append(colour.displayName) }
-        parts.append(model.deviceRevision.map { "4th generation, \($0.title)" } ?? identity?.generation ?? "4th generation")
+        parts.append(model.deviceRevision.map { "iPod shuffle (4th generation, \($0.title))" } ?? identity?.generation ?? "4th generation")
         parts.append(Format.bytes(device.totalBytes))
         return parts.joined(separator: " · ")
     }
