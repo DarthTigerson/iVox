@@ -12,6 +12,7 @@ APP=build/iVox.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/iVox"
+cp packaging/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # SwiftPM resource bundle (iPod pictures). The app looks for it in Contents/Resources (see DeviceArt.swift).
 RES_BUNDLE="$(dirname "$BIN")/iVox_iVox.bundle"
 if [[ -d "$RES_BUNDLE" ]]; then
@@ -29,6 +30,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>iVox</string>
     <key>CFBundleDisplayName</key><string>iVox</string>
     <key>CFBundleExecutable</key><string>iVox</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1</string>
     <key>CFBundleVersion</key><string>1</string>
