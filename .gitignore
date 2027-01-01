@@ -8,3 +8,6 @@ build/
 
 # Design mockups stay local (not published)
 design/
+
+# Internal specs and plans stay local (not published)
+docs/
