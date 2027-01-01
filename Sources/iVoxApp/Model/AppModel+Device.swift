@@ -88,16 +88,27 @@ extension AppModel {
 }
 
 extension AppModel {
+    /// Owner override ("2015-gold"), parsed; nil when not set.
+    private var override: (ShuffleRevision, IPodColour)? {
+        guard let id = deviceIdentity, let raw = colourOverrides[id.serial] else { return nil }
+        let parts = raw.split(separator: "-", maxSplits: 1).map(String.init)
+        guard parts.count == 2, let r = ShuffleRevision(rawValue: parts[0]), let c = IPodColour(rawValue: parts[1]) else { return nil }
+        return (r, c)
+    }
+
     /// Case colour of the connected iPod: the owner's choice if set, else the serial lookup.
     var deviceColour: IPodColour? {
         guard let id = deviceIdentity else { return nil }
-        return colourOverrides[id.serial].flatMap(IPodColour.init(rawValue:)) ?? id.colour
+        return override?.1 ?? id.colour
     }
 
+    /// Revision of the connected iPod (picks the right shade of its colour).
+    var deviceRevision: ShuffleRevision? { override?.0 ?? deviceIdentity?.revision }
+
     /// nil = back to automatic (serial lookup).
-    func setDeviceColour(_ colour: IPodColour?) {
+    func setDeviceColour(_ choice: (ShuffleRevision, IPodColour)?) {
         guard let id = deviceIdentity else { return }
-        colourOverrides[id.serial] = colour?.rawValue
+        colourOverrides[id.serial] = choice.map { "\($0.0.rawValue)-\($0.1.rawValue)" }
         UserDefaults.standard.set(colourOverrides, forKey: "deviceColourOverrides")
     }
 }

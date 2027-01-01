@@ -5,9 +5,9 @@ import Testing
 @Suite struct DeviceIdentityTests {
 
     @Test func testColourOrangeShuffle() {
-        #expect(DeviceIdentityLookup.colour(forSerial: "XXXXXXXXDFDM") == .gold)
-        #expect(DeviceIdentityLookup.colour(forSerial: "xxxxxxxxdfdm") == .gold)
-        #expect(DeviceIdentityLookup.colour(forSerial: " XXXXXXXXDFDM\n") == .gold)
+        #expect(DeviceIdentityLookup.colour(forSerial: "XXXXXXXXDFDM") == .orange)
+        #expect(DeviceIdentityLookup.colour(forSerial: "xxxxxxxxdfdm") == .orange)
+        #expect(DeviceIdentityLookup.colour(forSerial: " XXXXXXXXDFDM\n") == .orange)
         // one of each generation
         #expect(DeviceIdentityLookup.colour(forSerial: "XXXXXXXXDCMK") == .pink)      // 2010
         #expect(DeviceIdentityLookup.colour(forSerial: "XXXXXXXXF4T0") == .purple)    // 2012
@@ -49,7 +49,7 @@ import Testing
         let ids = DeviceIdentityLookup.identities(fromDefaults: plist)
         // iPods only, most recently connected first
         #expect(ids.map(\.serial) == ["XXXXXXXXF4LP", "AAAAAAAAGK69", "XXXXXXXXDFDM"])
-        #expect(ids[2] == DeviceIdentity(serial: "XXXXXXXXDFDM", colour: .gold,
+        #expect(ids[2] == DeviceIdentity(serial: "XXXXXXXXDFDM", colour: .orange,
                                          modelName: "iPod shuffle (4th generation)", familyId: 133, connected: old))
 
         let latest = DeviceIdentityLookup.current(familyId: nil, defaults: plist)
@@ -57,4 +57,13 @@ import Testing
         #expect(latest?.colour == .blue)
         #expect(DeviceIdentityLookup.current(familyId: 18, defaults: plist)?.serial == "XXXXXXXXF4LP")
     }
+}
+
+@Test func testRevisionFromModelName() {
+    #expect(ShuffleRevision(modelName: "iPod shuffle (4th generation)") == .y2010)
+    #expect(ShuffleRevision(modelName: "iPod shuffle (4th generation, Late 2012)") == .y2012)
+    #expect(ShuffleRevision(modelName: "iPod shuffle (4th generation, Mid 2015)") == .y2015)
+    #expect(ShuffleRevision(modelName: "iPod") == nil)
+    #expect(ShuffleRevision.y2015.colours.contains(.gold) && !ShuffleRevision.y2010.colours.contains(.gold))
+    #expect(ShuffleRevision(modelName: DeviceIdentityLookup.modelName(forSerial: "XXXXXXXXDFDM")) == .y2010)
 }

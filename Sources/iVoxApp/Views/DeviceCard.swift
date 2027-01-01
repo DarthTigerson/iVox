@@ -13,7 +13,7 @@ struct DeviceCard: View {
 
     var body: some View {
         HStack(spacing: 34) {
-            DeviceArtwork(colour: colour).frame(width: 150, height: 150)
+            DeviceArtwork(colour: colour, revision: model.deviceRevision).frame(width: 150, height: 150)
             VStack(alignment: .leading, spacing: 6) {
                 Text(device.name).font(.system(size: 26, weight: .semibold))
                 HStack(spacing: 6) {
@@ -46,11 +46,17 @@ struct DeviceCard: View {
     /// "Wrong colour?" — pick the case colour by hand; Automatic goes back to the serial lookup.
     private var colourMenu: some View {
         Menu {
-            Button("Automatic (\(identity?.colour.displayName ?? "Silver"))") { model.setDeviceColour(nil) }
-            Divider()
-            ForEach(IPodColour.allCases, id: \.self) { c in
-                Button { model.setDeviceColour(c) } label: {
-                    if c == colour { Label(c.displayName, systemImage: "checkmark") } else { Text(c.displayName) }
+            Button("Automatic (\(identity?.colour.displayName ?? "Silver"), \(identity?.revision?.title ?? "unknown year"))") {
+                model.setDeviceColour(nil)
+            }
+            ForEach(ShuffleRevision.allCases, id: \.self) { r in
+                Section(r.title) {
+                    ForEach(r.colours, id: \.self) { c in
+                        Button { model.setDeviceColour((r, c)) } label: {
+                            if c == colour && r == model.deviceRevision { Label(c.displayName, systemImage: "checkmark") }
+                            else { Text(c.displayName) }
+                        }
+                    }
                 }
             }
         } label: {
@@ -65,7 +71,7 @@ struct DeviceCard: View {
     private var subtitle: String {
         var parts: [String] = []
         if identity != nil { parts.append(colour.displayName) }
-        parts.append(identity?.generation ?? "4th generation")
+        parts.append(model.deviceRevision.map { "4th generation, \($0.title)" } ?? identity?.generation ?? "4th generation")
         parts.append(Format.bytes(device.totalBytes))
         return parts.joined(separator: " · ")
     }

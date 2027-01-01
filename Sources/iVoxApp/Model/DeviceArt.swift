@@ -15,19 +15,23 @@ enum DeviceArt {
         return places.lazy.compactMap { $0.flatMap { Bundle(url: $0.appendingPathComponent(name)) } }.first
     }()
 
-    private static var cache: [IPodColour: NSImage] = [:]
-    private static var missing: Set<IPodColour> = []
+    private static var cache: [String: NSImage] = [:]
+    private static var missing: Set<String> = []
 
-    /// The picture for `colour`, nil when it isn't bundled.
-    static func image(_ colour: IPodColour) -> NSImage? {
-        if let img = cache[colour] { return img }
-        if missing.contains(colour) { return nil }
-        let file = "ipod-shuffle-4g-\(colour.fileName)"
-        let url = bundle?.url(forResource: file, withExtension: "png", subdirectory: "iPods")
-            ?? bundle?.url(forResource: file, withExtension: "png")
-        guard let url, let img = NSImage(contentsOf: url) else { missing.insert(colour); return nil }
-        cache[colour] = img
-        return img
+    /// The picture for `colour` in that revision's shade (`ipod-shuffle-4g-2010-orange.png`), falling back to the
+    /// generic picture (`ipod-shuffle-4g-orange.png`); nil when neither is bundled.
+    static func image(_ colour: IPodColour, revision: ShuffleRevision? = nil) -> NSImage? {
+        let names = (revision.map { ["ipod-shuffle-4g-\($0.rawValue)-\(colour.fileName)"] } ?? [])
+            + ["ipod-shuffle-4g-\(colour.fileName)"]
+        for file in names {
+            if let img = cache[file] { return img }
+            if missing.contains(file) { continue }
+            let url = bundle?.url(forResource: file, withExtension: "png", subdirectory: "iPods")
+                ?? bundle?.url(forResource: file, withExtension: "png")
+            if let url, let img = NSImage(contentsOf: url) { cache[file] = img; return img }
+            missing.insert(file)
+        }
+        return nil
     }
 }
 
@@ -76,9 +80,10 @@ extension DeviceIdentity {
 /// to match. `colour == nil` (no iPod known) draws the app's teal shuffle.
 struct DeviceArtwork: View {
     var colour: IPodColour?
+    var revision: ShuffleRevision? = nil
 
     var body: some View {
-        if let colour, let image = DeviceArt.image(colour) {
+        if let colour, let image = DeviceArt.image(colour, revision: revision) {
             Image(nsImage: image)
                 .resizable()
                 .interpolation(.high)

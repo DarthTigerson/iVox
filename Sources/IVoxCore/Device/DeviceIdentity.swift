@@ -5,6 +5,36 @@ public enum IPodColour: String, Sendable, Codable, CaseIterable {
     case silver, pink, blue, green, orange, purple, yellow, red, spaceGray, gold, slate
 }
 
+/// The three iPod shuffle 4th generation revisions; each came in its own set of colours and shades.
+public enum ShuffleRevision: String, Sendable, Codable, CaseIterable {
+    case y2010 = "2010", y2012 = "2012", y2015 = "2015"
+
+    public var title: String {
+        switch self {
+        case .y2010: "2010"
+        case .y2012: "Late 2012"
+        case .y2015: "Mid 2015"
+        }
+    }
+
+    /// Official colours (Apple, "Identify your iPod model"; Space Gray and (PRODUCT)RED joined the 2012 line in 2013).
+    public var colours: [IPodColour] {
+        switch self {
+        case .y2010: [.silver, .blue, .green, .orange, .pink]
+        case .y2012: [.blue, .green, .yellow, .pink, .purple, .silver, .slate, .spaceGray, .red]
+        case .y2015: [.spaceGray, .gold, .silver, .pink, .blue, .red]
+        }
+    }
+
+    /// From a marketing name such as "iPod shuffle (4th generation, Late 2012)".
+    public init?(modelName: String) {
+        if modelName.contains("2015") { self = .y2015 }
+        else if modelName.contains("2012") { self = .y2012 }
+        else if modelName.contains("4th generation") { self = .y2010 }
+        else { return nil }
+    }
+}
+
 /// A device macOS has seen, from the `com.apple.iPod` defaults domain.
 public struct DeviceIdentity: Sendable, Equatable {
     public var serial: String
@@ -14,6 +44,9 @@ public struct DeviceIdentity: Sendable, Equatable {
     public var familyId: Int?
     /// When macOS last saw the device connected (`"Connected"`).
     public var connected: Date?
+
+    /// Which revision the serial belongs to (nil when unknown).
+    public var revision: ShuffleRevision? { ShuffleRevision(modelName: modelName) }
 
     public init(serial: String, colour: IPodColour, modelName: String, familyId: Int? = nil, connected: Date? = nil) {
         self.serial = serial; self.colour = colour; self.modelName = modelName
@@ -34,9 +67,8 @@ public enum DeviceIdentityLookup {
     /// iTunes' iPod colour table), read 2026-12-31.
     static let suffixes: [String: (IPodColour, String)] = [
         // 2010 (MC584, MC585, MC749–MC751)
-        // DFDM: listed as orange 2010 in the original table, but a real gold shuffle reports it (2027-01-01),
-        // so the table is not fully reliable; the app lets the owner override the colour.
-        "DCMJ": (.silver, gen2010), "DCMK": (.pink, gen2010), "DFDM": (.gold, "iPod shuffle (4th generation)"),
+        // DFDM is the 2010 orange, a warm golden amber that reads as gold (confirmed on a real device, 2027-01-01).
+        "DCMJ": (.silver, gen2010), "DCMK": (.pink, gen2010), "DFDM": (.orange, gen2010),
         "DFDN": (.green, gen2010), "DFDP": (.blue, gen2010),
         // Late 2012, Rev A (MD773–MD780; Space Gray ME949 from 2013 replaces Slate)
         "F4RT": (.pink, gen2012), "F4RV": (.yellow, gen2012), "F4RW": (.blue, gen2012),
