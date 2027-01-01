@@ -5,7 +5,6 @@ import SwiftUI
 struct OnIPodBookRow: View {
     @Environment(AppModel.self) private var model
     var book: BookOnDevice
-    @ViewState private var confirmRemove = false
 
     var body: some View {
         let position = model.device?.positions[book.libraryItemId]
@@ -33,7 +32,7 @@ struct OnIPodBookRow: View {
                 if model.removing.contains(book.libraryItemId) {
                     ProgressView().controlSize(.small)
                 } else {
-                    Button { confirmRemove = true } label: { Image(systemName: "minus.circle").font(.title3) }
+                    Button { model.pendingRemoval = book.libraryItemId } label: { Image(systemName: "minus.circle").font(.title3) }
                         .buttonStyle(.borderless)
                         .foregroundStyle(.secondary)
                         .help("Remove from iPod")
@@ -43,11 +42,8 @@ struct OnIPodBookRow: View {
             .frame(width: 28)
         }
         .padding(.vertical, 8)
-        .confirmationDialog("Remove “\(book.title)” from the iPod?", isPresented: $confirmRemove) {
-            Button("Remove", role: .destructive) { Task { await model.remove(bookId: book.libraryItemId) } }
-        } message: {
-            Text("Its chapters are deleted from the iPod. Your progress stays on Audiobookshelf.")
-        }
+        .contentShape(Rectangle())
+        .contextMenu { BookContextMenu(bookId: book.libraryItemId, showOnIPodLink: false) }
     }
 
     private var size: String {

@@ -1,3 +1,4 @@
+import AppKit
 import IVoxCore
 import SwiftUI
 
@@ -19,6 +20,15 @@ struct SidebarFooter: View {
                     Text(serverText).font(.caption).foregroundStyle(.secondary)
                     Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                 }
+            }
+            .contextMenu {
+                Button("Server Settings") { model.selection = .server }
+                if let url = model.serverConfig?.baseURL {
+                    Button("Open Audiobookshelf in Browser") { NSWorkspace.shared.open(url) }
+                }
+                Divider()
+                Button("Reload Library") { Task { await model.loadLibrary() } }
+                    .disabled(model.loadingBooks || !model.isLoggedIn)
             }
             .accessibilityLabel("Server, \(serverText)")
         }
@@ -119,6 +129,16 @@ struct DeviceSplitButton: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+        .contextMenu {
+            Button("Show on iPod") { model.selection = .onIPod }
+            if model.device != nil {
+                Button(model.syncing ? "Syncing…" : "Sync Now") { Task { await model.syncNow() } }
+                    .disabled(!model.canSync)
+                Divider()
+                Button("Eject") { Task { await model.ejectDevice() } }
+                    .disabled(model.ejectBlockedReason != nil || model.ejecting)
+            }
+        }
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
             .fill(selected ? Color.accentColor.opacity(0.22) : Color.primary.opacity(0.035)))
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))

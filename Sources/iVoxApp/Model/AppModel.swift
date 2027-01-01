@@ -42,6 +42,8 @@ final class AppModel {
     var errorMessage: String?
     /// Books being removed from the iPod right now.
     var removing: Set<String> = []
+    /// A book waiting for "Remove from the iPod?" confirmation (right-click Remove; the dialog lives in RootView).
+    var pendingRemoval: String?
     /// Expanded copies (with chapters) of the "Continue listening" books, by id, fetched as their hero page shows.
     var heroDetails: [String: ABSBook] = [:]
     /// "Up next" suggestions the user waved away (by suggested book id), until the app quits.

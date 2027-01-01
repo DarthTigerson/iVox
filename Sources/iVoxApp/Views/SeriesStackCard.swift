@@ -139,6 +139,7 @@ struct GroupCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contextMenu { GroupContextMenu(detail: detail, books: books) }
         .help("Open \(name)")
         .accessibilityLabel("\(detail.kindTitle) \(name), \(GroupCard.countText(books.count))")
     }
@@ -210,6 +211,7 @@ struct GroupRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contextMenu { GroupContextMenu(detail: detail, books: books) }
         .help("Open \(name)")
     }
 }

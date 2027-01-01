@@ -47,5 +47,7 @@ struct BookRow: View {
                 .frame(width: 150, alignment: .trailing)
         }
         .padding(.vertical, 6)
+        .contentShape(Rectangle())
+        .contextMenu { BookContextMenu(bookId: book.id) }
     }
 }

@@ -139,6 +139,8 @@ private struct HeroPage: View {
             if model.device != nil { HeroPodColumn(book: book) }
         }
         .padding(Self.padding)
+        .contentShape(Rectangle())
+        .contextMenu { BookContextMenu(bookId: book.id) }
         .foregroundStyle(.white)
         .background { HeroBackdrop(image: image.flatMap { BlurredCover.image(for: book.id, from: $0) }) }
         .task(id: book.id) {

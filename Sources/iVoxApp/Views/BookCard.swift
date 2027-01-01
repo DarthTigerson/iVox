@@ -43,6 +43,8 @@ struct BookCard: View {
                 Text(reason).font(.caption2).foregroundStyle(.orange).lineLimit(2)
             }
         }
+        .contentShape(Rectangle())
+        .contextMenu { BookContextMenu(bookId: book.id) }
         .accessibilityElement(children: .contain)
     }
 
