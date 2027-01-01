@@ -75,6 +75,30 @@ public enum ListeningStats {
         }
     }
 
+    static func dayKey(_ d: Date, _ calendar: Calendar) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: d)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
+    /// Same as `minutesPerDay` but from ABS server stats (`ABSListeningStats.days`), which cover all devices.
+    public static func minutesPerDay(serverDays: [String: Double], endingOn end: Date, days: Int = 7, calendar: Calendar = .current) -> [Day] {
+        let last = calendar.startOfDay(for: end)
+        return (0..<days).reversed().map { back in
+            let d = calendar.date(byAdding: .day, value: -back, to: last)!
+            return Day(date: d, minutes: (serverDays[dayKey(d, calendar)] ?? 0) / 60)
+        }
+    }
+
+    /// Streak from ABS server stats (today or yesterday counts as still running).
+    public static func streak(serverDays: [String: Double], today: Date, calendar: Calendar = .current) -> Int {
+        func has(_ d: Date) -> Bool { (serverDays[dayKey(d, calendar)] ?? 0) >= 1 }
+        var d = calendar.startOfDay(for: today)
+        if !has(d) { d = calendar.date(byAdding: .day, value: -1, to: d)! }
+        var n = 0
+        while has(d) { n += 1; d = calendar.date(byAdding: .day, value: -1, to: d)! }
+        return n
+    }
+
     /// Consecutive days with listening, ending today (or yesterday, so the streak isn't lost before today's sync).
     public static func streak(_ entries: [SyncLogEntry], today: Date, calendar: Calendar = .current) -> Int {
         let days = Set(entries.filter { $0.listened >= 1 }.map { calendar.startOfDay(for: $0.date) })

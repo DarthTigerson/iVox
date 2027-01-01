@@ -8,8 +8,8 @@ struct MenuBarPopover: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        let today = ListeningStats.minutesPerDay(model.log, endingOn: Date(), days: 1).first?.minutes ?? 0
-        let streak = ListeningStats.streak(model.log, today: Date())
+        let today = model.todayMinutes
+        let streak = model.streakDays
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("iVox", systemImage: "waveform").font(.headline).foregroundStyle(Theme.accent)

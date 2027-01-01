@@ -6,10 +6,10 @@ struct WeeklyStatsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let days = ListeningStats.minutesPerDay(model.log, endingOn: Date())
+        let days = model.weekDays
         let total = days.reduce(0) { $0 + $1.minutes }
         let peak = max(1, days.map(\.minutes).max() ?? 1)
-        let streak = ListeningStats.streak(model.log, today: Date())
+        let streak = model.streakDays
         VStack(alignment: .leading, spacing: 8) {
             Text("This week").font(.callout).foregroundStyle(.secondary)
             Text(Format.duration(total * 60)).font(.system(size: 26, weight: .regular, design: .serif))
@@ -32,7 +32,7 @@ struct WeeklyStatsView: View {
                     .font(.callout.weight(.medium))
                     .foregroundStyle(Theme.accent)
             } else {
-                Text("Sync after listening to start a streak").font(.caption).foregroundStyle(.secondary)
+                Text("Listen today to start a streak").font(.caption).foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)

@@ -100,6 +100,11 @@ public final class ABSClient: Sendable {
     // MARK: Progress
 
     /// GET /api/me → the user's progress for every book (podcast episode progress is skipped).
+    /// GET /api/me/listening-stats — listening across all of the user's devices (server-side stats).
+    public func listeningStats() async throws -> ABSListeningStats {
+        try Self.decode(ABSListeningStats.self, try await get(["api", "me", "listening-stats"]))
+    }
+
     public func mediaProgress() async throws -> [ABSProgress] {
         let me = try Self.decode(MeResponseDTO.self, try await get(["api", "me"]))
         return (me.mediaProgress ?? []).compactMap { p in

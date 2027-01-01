@@ -14,8 +14,26 @@ extension AppModel {
     /// Re-reads the user's progress (after a sync changed it).
     func refreshProgress() async {
         guard let session, let all = try? await session.withClient({ try await $0.mediaProgress() }) else { return }
+        Task { await refreshServerStats() }
         progress = Dictionary(all.map { ($0.libraryItemId, $0) }, uniquingKeysWith: { a, b in a.lastUpdate >= b.lastUpdate ? a : b })
     }
+
+    /// Re-reads server listening stats (all devices, including iPod sessions iVox reported).
+    func refreshServerStats() async {
+        guard let session else { return }
+        if let s = try? await session.withClient({ try await $0.listeningStats() }) { serverStats = s }
+    }
+
+    /// Last 7 days of listening: server stats when available, else what iVox synced off the iPod.
+    var weekDays: [ListeningStats.Day] {
+        if let s = serverStats { return ListeningStats.minutesPerDay(serverDays: s.days, endingOn: Date()) }
+        return ListeningStats.minutesPerDay(log, endingOn: Date())
+    }
+    var streakDays: Int {
+        if let s = serverStats { return ListeningStats.streak(serverDays: s.days, today: Date()) }
+        return ListeningStats.streak(log, today: Date())
+    }
+    var todayMinutes: Double { weekDays.last?.minutes ?? 0 }
 
     /// Fetches chapters for the hero so it can say "Chapter 8 of 21".
     func loadHeroDetail() async {

@@ -130,3 +130,24 @@ public struct ListeningSession: Codable, Sendable, Equatable {
         self.currentTime = currentTime; self.timeListening = timeListening; self.date = date
     }
 }
+
+/// Server listening stats (`/api/me/listening-stats`). `days` maps "yyyy-MM-dd" (server local date) → seconds.
+public struct ABSListeningStats: Codable, Sendable, Equatable {
+    public var totalTime: Double
+    public var today: Double
+    public var days: [String: Double]
+    public var dayOfWeek: [String: Double]
+
+    public init(totalTime: Double, today: Double, days: [String: Double], dayOfWeek: [String: Double]) {
+        self.totalTime = totalTime; self.today = today; self.days = days; self.dayOfWeek = dayOfWeek
+    }
+
+    private enum CodingKeys: String, CodingKey { case totalTime, today, days, dayOfWeek }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        totalTime = try c.decodeIfPresent(Double.self, forKey: .totalTime) ?? 0
+        today = try c.decodeIfPresent(Double.self, forKey: .today) ?? 0
+        days = try c.decodeIfPresent([String: Double].self, forKey: .days) ?? [:]
+        dayOfWeek = try c.decodeIfPresent([String: Double].self, forKey: .dayOfWeek) ?? [:]
+    }
+}

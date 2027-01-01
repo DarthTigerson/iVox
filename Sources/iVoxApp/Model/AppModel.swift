@@ -25,6 +25,8 @@ final class AppModel {
     var selectedLibraryId: String?
     var books: [ABSBook] = []
     var progress: [String: ABSProgress] = [:]
+    /// Listening stats from Audiobookshelf (all devices). Nil until loaded / when offline → iPod sync log is used.
+    var serverStats: ABSListeningStats?
     var loadingBooks = false
     var device: DeviceStatus?
     /// Serial, colour and model of the connected shuffle as macOS recorded it (nil when unknown / none).

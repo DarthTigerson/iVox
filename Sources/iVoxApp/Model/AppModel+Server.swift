@@ -81,6 +81,7 @@ extension AppModel {
                 progress = Dictionary(all.map { ($0.libraryItemId, $0) }, uniquingKeysWith: { a, b in a.lastUpdate >= b.lastUpdate ? a : b })
             }
             auth = .signedIn
+            await refreshServerStats()
             await loadHeroDetail()
         } catch {
             handleServerError(error)
