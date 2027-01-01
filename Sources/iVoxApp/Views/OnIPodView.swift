@@ -12,11 +12,11 @@ struct OnIPodView: View {
                 content(device)
             } else {
                 ContentUnavailableView {
-                    Label("No iPod connected", systemImage: "ipodshuffle.gen4")
+                    Label("No iPod connected", systemImage: "cable.connector.slash")
                 } description: {
                     Text(model.deviceDisabled
                          ? "iPod detection is turned off for this launch (IVOX_DISABLE_DEVICE)."
-                         : "Plug in your iPod shuffle. iVox sends your listening to Audiobookshelf as soon as it appears.")
+                         : "Plug in your iPod. iVox sends your listening to Audiobookshelf as soon as it appears.")
                 }
             }
         }

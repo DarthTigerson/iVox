@@ -321,26 +321,36 @@ private struct HeroPodColumn: View {
         HStack(spacing: 0) {
             Rectangle().fill(.white.opacity(0.21)).frame(width: 1)
             VStack(spacing: 0) {
-                DeviceArtwork(colour: model.deviceColour, revision: model.deviceRevision)
-                    .frame(width: 64, height: 64)
-                    .shadow(color: .black.opacity(0.22), radius: 1.5, y: 1)
-                    .grayscale(state == .disconnected ? 1 : 0)
-                    .opacity(state == .disconnected ? 0.7 : 1)
-                    .padding(.top, -6)
-                    .padding(.bottom, 4)
-                    .help(model.deviceModelLabel ?? "iPod")
-                Text(model.device?.name ?? AppModel.deviceName)
-                    .font(.system(size: 14, weight: .semibold))
-                    .lineLimit(1)
-                Text(spaceText)
-                    .font(.system(size: 12))
-                    .foregroundStyle(HeroPage.sub)
-                    .monospacedDigit()
-                    .padding(.top, 1)
-                status(state)
-                    .frame(height: 16)
-                    .padding(.top, 10)
-                    .padding(.bottom, 11)
+                if state == .disconnected {
+                    // No picture and no model name: iVox can drive more than one kind of iPod.
+                    Text("No iPod connected")
+                        .font(.system(size: 14, weight: .semibold))
+                        .lineLimit(1)
+                    Text("Plug one in to add this book")
+                        .font(.system(size: 12))
+                        .foregroundStyle(HeroPage.sub)
+                        .padding(.top, 2)
+                        .padding(.bottom, 14)
+                } else {
+                    DeviceArtwork(colour: model.deviceColour, revision: model.deviceRevision)
+                        .frame(width: 64, height: 64)
+                        .shadow(color: .black.opacity(0.22), radius: 1.5, y: 1)
+                        .padding(.top, -6)
+                        .padding(.bottom, 4)
+                        .help(model.deviceModelLabel ?? "iPod")
+                    Text(model.device?.name ?? AppModel.deviceName)
+                        .font(.system(size: 14, weight: .semibold))
+                        .lineLimit(1)
+                    Text(spaceText)
+                        .font(.system(size: 12))
+                        .foregroundStyle(HeroPage.sub)
+                        .monospacedDigit()
+                        .padding(.top, 1)
+                    status(state)
+                        .frame(height: 16)
+                        .padding(.top, 10)
+                        .padding(.bottom, 11)
+                }
                 action(state)
                     .frame(height: Self.actionHeight)
             }
@@ -354,7 +364,7 @@ private struct HeroPodColumn: View {
     }
 
     private var spaceText: String {
-        guard let device = model.device else { return "Disconnected" }
+        guard let device = model.device else { return "" }
         return "\(Format.bytes(device.freeBytes)) free of \(Format.bytes(device.totalBytes))"
     }
 
@@ -391,7 +401,7 @@ private struct HeroPodColumn: View {
 
     private func note(_ state: HeroPodState) -> String {
         switch state {
-        case .disconnected: "Connect your shuffle to add this book."
+        case .disconnected: "Connect your iPod to add this book."
         case .missing: "This book fits on your iPod."
         case .lowSpace(let needed, let free):
             "Free up \(Format.bytes(needed - free)) to add this \(Format.bytes(needed)) book."
@@ -449,7 +459,7 @@ private struct HeroPodColumn: View {
             .popover(isPresented: $showConnectHelp, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Connect your iPod").font(.headline)
-                    Text("Plug your shuffle into this Mac with its USB cable. iVox finds it as soon as it appears in Finder, syncs your listening and lets you add this book.")
+                    Text("Plug your iPod into this Mac with its USB cable. iVox finds it as soon as it appears in Finder, syncs your listening and lets you add this book.")
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

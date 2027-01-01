@@ -87,6 +87,12 @@ extension AppModel {
         deviceIdentity = DeviceIdentity(serial: "CC4KDFDM", colour: .orange, modelName: "iPod shuffle (4th generation)",
                                         familyId: DeviceIdentityLookup.shuffle4GFamilyId)
         installs[books[6].id] = .preparing(0.64)
+        // `IVOX_DEMO_NO_IPOD=1`: the same sample library with nothing plugged in.
+        if ProcessInfo.processInfo.environment["IVOX_DEMO_NO_IPOD"] == "1" {
+            device = nil
+            deviceIdentity = nil
+            installs = [:]
+        }
 
         let cal = Calendar.current
         let minutes: [Double] = [38, 72, 41, 95, 63, 30, 42]

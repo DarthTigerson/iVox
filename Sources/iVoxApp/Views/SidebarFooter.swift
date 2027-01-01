@@ -92,29 +92,31 @@ struct DeviceSplitButton: View {
             .help("Show what’s on your iPod")
             .accessibilityLabel("On iPod")
 
-            Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1).padding(.vertical, 8)
+            // Only offer Eject when there is something to eject.
+            if model.device != nil {
+                Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1).padding(.vertical, 8)
 
-            Button { Task { await model.ejectDevice() } } label: {
-                VStack(spacing: 1) {
-                    if model.ejecting {
-                        ProgressView().controlSize(.mini).frame(height: 14)
-                    } else {
-                        Image(systemName: "eject.fill").font(.system(size: 12, weight: .semibold)).frame(height: 14)
+                Button { Task { await model.ejectDevice() } } label: {
+                    VStack(spacing: 1) {
+                        if model.ejecting {
+                            ProgressView().controlSize(.mini).frame(height: 14)
+                        } else {
+                            Image(systemName: "eject.fill").font(.system(size: 12, weight: .semibold)).frame(height: 14)
+                        }
+                        Text(model.ejecting ? "Ejecting" : "Eject").font(.system(size: 10, weight: .semibold))
                     }
-                    Text(model.ejecting ? "Ejecting" : "Eject").font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(hoverEject && canEject ? Color.primary : Color.secondary)
+                    .frame(width: 46)
+                    .frame(maxHeight: .infinity)
+                    .background(hoverEject && canEject ? Color.primary.opacity(0.06) : .clear)
+                    .contentShape(Rectangle())
                 }
-                .foregroundStyle(hoverEject && canEject ? Color.primary : Color.secondary)
-                .frame(width: 46)
-                .frame(maxHeight: .infinity)
-                .background(hoverEject && canEject ? Color.primary.opacity(0.06) : .clear)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .disabled(!canEject || model.ejecting)
+                .onHover { hoverEject = $0 }
+                .help(model.ejectBlockedReason ?? "Eject the iPod so it’s safe to unplug")
+                .accessibilityLabel("Eject iPod")
             }
-            .buttonStyle(.plain)
-            .disabled(!canEject || model.ejecting)
-            .opacity(model.device == nil ? 0.38 : 1)
-            .onHover { hoverEject = $0 }
-            .help(model.ejectBlockedReason ?? "Eject the iPod so it’s safe to unplug")
-            .accessibilityLabel("Eject iPod")
         }
         .fixedSize(horizontal: false, vertical: true)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous)

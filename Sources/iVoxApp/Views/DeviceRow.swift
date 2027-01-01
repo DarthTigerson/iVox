@@ -12,14 +12,25 @@ struct DeviceRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            DeviceArtwork(colour: model.device == nil ? nil : (model.deviceColour ?? .silver), revision: model.deviceRevision)
-                .help(model.deviceModelLabel ?? "iPod")
-                .frame(width: 34, height: 34).opacity(model.device == nil ? 0.45 : 1)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(model.device?.name ?? AppModel.deviceName).font(.callout.weight(.semibold))
-                HStack(spacing: 4) {
-                    Circle().fill(model.device == nil ? Color.secondary : .green).frame(width: 6, height: 6)
-                    Text(stateText).font(.caption).foregroundStyle(.secondary)
+            if model.device == nil {
+                // Nothing plugged in: no picture or model name, since it could be any supported iPod.
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("No iPod connected").font(.callout.weight(.semibold))
+                    if model.deviceDisabled {
+                        Text("Detection off").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 4)
+            } else {
+                DeviceArtwork(colour: model.deviceColour ?? .silver, revision: model.deviceRevision)
+                    .help(model.deviceModelLabel ?? "iPod")
+                    .frame(width: 34, height: 34)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(model.device?.name ?? AppModel.deviceName).font(.callout.weight(.semibold))
+                    HStack(spacing: 4) {
+                        Circle().fill(.green).frame(width: 6, height: 6)
+                        Text(stateText).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
             Spacer(minLength: 0)
