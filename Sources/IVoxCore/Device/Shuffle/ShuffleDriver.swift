@@ -116,6 +116,8 @@ public final class ShuffleDriver: DeviceDriver {
     public func addTracks(_ tracks: [TrackToAdd]) throws -> [DeviceTrack] {
         guard !tracks.isEmpty else { return [] }
         let fm = FileManager.default
+        // Free space held by earlier adds that were cut off before the database was written.
+        try removeOrphanedFiles()
         var db = try loadDatabase()
         var stats = try alignedStats(count: db.tracks.count)
         var sidecar = loadSidecar()
@@ -227,6 +229,39 @@ public final class ShuffleDriver: DeviceDriver {
         for p in droppedPlaylists where p.dbid != 0 {
             try? fm.removeItem(at: Speakable.playlistURL(mountURL, dbid: p.dbid))
         }
+    }
+
+    /// iVox audio files (`IVOXnnnn.*`, plus their `._` companions) that the database doesn't list —
+    /// left behind when an add was cut off (e.g. the app quit mid-copy). Other files are never included.
+    public func orphanedFiles() throws -> [URL] {
+        let fm = FileManager.default
+        // Without a database there's nothing to compare against — never guess.
+        guard fm.fileExists(atPath: sdURL.path) else { return [] }
+        let listed = Set(try loadDatabase().tracks.map { Self.normalise($0.path).lowercased() })
+        var orphans: [URL] = []
+        for d in try musicDirs() {
+            let dir = musicDir.appendingPathComponent(d)
+            for f in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] {
+                let base = f.hasPrefix("._") ? String(f.dropFirst(2)) : f
+                guard base.uppercased().hasPrefix("IVOX") else { continue }
+                if !listed.contains("/ipod_control/music/\(d)/\(base)".lowercased()) {
+                    orphans.append(dir.appendingPathComponent(f))
+                }
+            }
+        }
+        return orphans
+    }
+
+    /// Deletes `orphanedFiles()`; returns the bytes freed.
+    @discardableResult
+    public func removeOrphanedFiles() throws -> Int64 {
+        let fm = FileManager.default
+        var freed: Int64 = 0
+        for u in try orphanedFiles() {
+            let size = ((try? fm.attributesOfItem(atPath: u.path))?[.size] as? NSNumber)?.int64Value ?? 0
+            if (try? fm.removeItem(at: u)) != nil { freed += size }
+        }
+        return freed
     }
 
     public func writeBookmarks(_ bookmarks: [String: UInt32]) throws {
