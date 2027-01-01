@@ -99,6 +99,7 @@ extension AppModel {
             deviceIdentity = nil
             installs = [:]
             incompatibleIPod = URL(fileURLWithPath: "/Volumes/iPod")
+            incompatibleModel = .nano
         }
 
         let cal = Calendar.current

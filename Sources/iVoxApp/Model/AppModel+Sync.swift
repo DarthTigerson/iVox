@@ -24,13 +24,19 @@ extension AppModel {
                                 onUnmount: { [weak self] in self?.volumeUnmounted($0) })
         let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
         if let url = ShuffleDriver.detect(in: volumes).first { attach(url) }
-        incompatibleIPod = IPodVolume.detect(in: volumes).first { ShuffleDriver.detect(in: [$0]).isEmpty }
+        if let url = IPodVolume.detect(in: volumes).first(where: { ShuffleDriver.detect(in: [$0]).isEmpty }) {
+            incompatibleIPod = url
+            incompatibleModel = IPodVolume.model(of: url)
+        }
     }
 
     func volumeMounted(_ url: URL) {
         guard !deviceDisabled else { return }
         if ShuffleDriver.detect(in: [url]).isEmpty {
-            if !IPodVolume.detect(in: [url]).isEmpty { incompatibleIPod = url }
+            if !IPodVolume.detect(in: [url]).isEmpty {
+                incompatibleIPod = url
+                incompatibleModel = IPodVolume.model(of: url)
+            }
             return
         }
         guard driver == nil else { return }

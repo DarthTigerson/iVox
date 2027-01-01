@@ -16,6 +16,8 @@ struct OnIPodView: View {
                 } description: {
                     Text(model.deviceDisabled
                          ? "iPod detection is turned off for this launch (IVOX_DISABLE_DEVICE)."
+                         : model.incompatibleIPod != nil && model.incompatibleModel == .nano
+                         ? "iPod nano support is on the way. For now iVox works with the iPod shuffle (4th generation)."
                          : model.incompatibleIPod != nil
                          ? "iVox works with the iPod shuffle (4th generation) for now. Support for more iPods is on the way."
                          : "Plug in your iPod. iVox sends your listening to Audiobookshelf as soon as it appears.")

@@ -33,6 +33,8 @@ final class AppModel {
     var deviceIdentity: DeviceIdentity?
     /// An iPod iVox can't drive yet (e.g. an iPod nano) is plugged in at this mount point.
     var incompatibleIPod: URL?
+    /// What that iPod is (e.g. `.nano`), from its database files.
+    var incompatibleModel: IPodModel = .unknown
     /// True while an Eject is in progress.
     var ejecting = false
     /// Owner-chosen case colour per serial, when the serial table guesses wrong. Stored in UserDefaults.
