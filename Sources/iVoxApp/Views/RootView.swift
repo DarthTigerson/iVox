@@ -16,6 +16,8 @@ struct RootView: View {
                 case .stats: StatsView()
                 }
             }
+            // Fill the window so the footer stays at the bottom even when a page's content is short.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaInset(edge: .bottom, spacing: 0) { LibraryStatusBar() }
         }
         .alert("iVox", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
