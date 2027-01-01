@@ -50,7 +50,6 @@ struct LibraryView: View {
                     .help("Reload books from Audiobookshelf")
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { LibraryStatusBar() }
     }
 
     private var content: some View {

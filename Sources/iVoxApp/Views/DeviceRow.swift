@@ -7,6 +7,8 @@ struct DeviceRow: View {
     var showCapacity = false
     /// Sidebar: "N books" after the connection state.
     var bookCount: Int?
+    /// Sidebar: "882 MB free" after the connection state.
+    var showFree = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -28,6 +30,7 @@ struct DeviceRow: View {
         guard let d = model.device else { return model.deviceDisabled ? "Detection off" : "Not connected" }
         if model.syncing { return "Syncing…" }
         if showCapacity { return "Connected · \(Format.bytes(d.totalBytes))" }
+        if showFree { return "\(Format.bytes(d.freeBytes)) free" }
         if let bookCount { return bookCount == 1 ? "1 book" : "\(bookCount) books" }
         return "Connected"
     }

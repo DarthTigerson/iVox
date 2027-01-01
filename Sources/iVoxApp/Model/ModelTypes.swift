@@ -6,8 +6,8 @@ enum Screen: String, Hashable, CaseIterable, Identifiable {
     case library, sync, stats, onIPod, server
     var id: String { rawValue }
 
-    /// Rows in the sidebar's nav list. Stats, On iPod and Server are reached through the blocks pinned at the bottom.
-    static let navItems: [Screen] = [.library, .sync]
+    /// Rows in the sidebar's nav list. Stats and Server are reached through the blocks pinned at the bottom.
+    static let navItems: [Screen] = [.library, .onIPod, .sync]
 
     var title: String {
         switch self {

@@ -12,7 +12,10 @@ struct SidebarFooter: View {
             }
             Divider().padding(.horizontal, 8).padding(.vertical, 2)
             SidebarBlock(screen: .onIPod, help: "Show what’s on your iPod") {
-                DeviceRow(bookCount: model.device?.books.count)
+                HStack {
+                    DeviceRow(showFree: true)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                }
             }
             .accessibilityLabel("On iPod")
             SidebarBlock(screen: .server, help: model.serverConfig?.baseURL.absoluteString ?? "Connect to Audiobookshelf") {
@@ -20,6 +23,7 @@ struct SidebarFooter: View {
                     StatusDot(text: "Audiobookshelf", color: serverColor)
                     Spacer(minLength: 0)
                     Text(serverText).font(.caption).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                 }
             }
             .accessibilityLabel("Server, \(serverText)")
