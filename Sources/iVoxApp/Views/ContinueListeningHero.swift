@@ -135,7 +135,8 @@ private struct HeroPage: View {
         HStack(alignment: .top, spacing: Self.gap) {
             sharpCover(image)
             details(position: p?.currentTime ?? 0, fraction: fraction)
-            HeroPodColumn(book: book)
+            // With no iPod plugged in the column has nothing to offer, so the book gets the full width.
+            if model.device != nil { HeroPodColumn(book: book) }
         }
         .padding(Self.padding)
         .foregroundStyle(.white)
@@ -309,7 +310,6 @@ enum HeroPodState: Equatable {
 private struct HeroPodColumn: View {
     @Environment(AppModel.self) private var model
     var book: ABSBook
-    @ViewState private var showConnectHelp = false
 
     private static let width: CGFloat = 215
     private static let actionHeight: CGFloat = 34
@@ -321,36 +321,24 @@ private struct HeroPodColumn: View {
         HStack(spacing: 0) {
             Rectangle().fill(.white.opacity(0.21)).frame(width: 1)
             VStack(spacing: 0) {
-                if state == .disconnected {
-                    // No picture and no model name: iVox can drive more than one kind of iPod.
-                    Text("No iPod connected")
-                        .font(.system(size: 14, weight: .semibold))
-                        .lineLimit(1)
-                    Text("Plug one in to add this book")
-                        .font(.system(size: 12))
-                        .foregroundStyle(HeroPage.sub)
-                        .padding(.top, 2)
-                        .padding(.bottom, 14)
-                } else {
-                    DeviceArtwork(colour: model.deviceColour, revision: model.deviceRevision)
-                        .frame(width: 64, height: 64)
-                        .shadow(color: .black.opacity(0.22), radius: 1.5, y: 1)
-                        .padding(.top, -6)
-                        .padding(.bottom, 4)
-                        .help(model.deviceModelLabel ?? "iPod")
-                    Text(model.device?.name ?? AppModel.deviceName)
-                        .font(.system(size: 14, weight: .semibold))
-                        .lineLimit(1)
-                    Text(spaceText)
-                        .font(.system(size: 12))
-                        .foregroundStyle(HeroPage.sub)
-                        .monospacedDigit()
-                        .padding(.top, 1)
-                    status(state)
-                        .frame(height: 16)
-                        .padding(.top, 10)
-                        .padding(.bottom, 11)
-                }
+                DeviceArtwork(colour: model.deviceColour, revision: model.deviceRevision)
+                    .frame(width: 64, height: 64)
+                    .shadow(color: .black.opacity(0.22), radius: 1.5, y: 1)
+                    .padding(.top, -6)
+                    .padding(.bottom, 4)
+                    .help(model.deviceModelLabel ?? "iPod")
+                Text(model.device?.name ?? AppModel.deviceName)
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(1)
+                Text(spaceText)
+                    .font(.system(size: 12))
+                    .foregroundStyle(HeroPage.sub)
+                    .monospacedDigit()
+                    .padding(.top, 1)
+                status(state)
+                    .frame(height: 16)
+                    .padding(.top, 10)
+                    .padding(.bottom, 11)
                 action(state)
                     .frame(height: Self.actionHeight)
             }
@@ -453,19 +441,7 @@ private struct HeroPodColumn: View {
                 model.cancelInstall(book.id)
             }
         case .disconnected:
-            HeroButton(primary: false, help: note(state)) { showConnectHelp = true } label: {
-                Text("How to connect")
-            }
-            .popover(isPresented: $showConnectHelp, arrowEdge: .bottom) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Connect your iPod").font(.headline)
-                    Text("Plug your iPod into this Mac with its USB cable. iVox finds it as soon as it appears in Finder, syncs your listening and lets you add this book.")
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(16)
-                .frame(width: 280)
-            }
+            EmptyView()
         case .lowSpace:
             HeroButton(primary: false, help: note(state)) { model.selection = .onIPod } label: {
                 Text("View storage")

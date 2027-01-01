@@ -207,10 +207,6 @@ struct LibraryView: View {
             Banner(symbol: "wifi.exclamationmark", tint: .orange, text: message,
                    action: ("Retry", { Task { await model.loadLibrary() } }))
         }
-        if model.device == nil {
-            Banner(symbol: "ipodshuffle.gen4", tint: .secondary,
-                   text: model.deviceDisabled ? "iPod detection is turned off (IVOX_DISABLE_DEVICE)." : "Connect your iPod to add books.")
-        }
     }
 
     private var notConnected: some View {
