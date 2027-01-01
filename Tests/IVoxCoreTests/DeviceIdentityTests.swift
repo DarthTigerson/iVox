@@ -5,9 +5,9 @@ import Testing
 @Suite struct DeviceIdentityTests {
 
     @Test func testColourOrangeShuffle() {
-        #expect(DeviceIdentityLookup.colour(forSerial: "XXXXXXXXDFDM") == .orange)
-        #expect(DeviceIdentityLookup.colour(forSerial: "xxxxxxxxdfdm") == .orange)
-        #expect(DeviceIdentityLookup.colour(forSerial: " XXXXXXXXDFDM\n") == .orange)
+        #expect(DeviceIdentityLookup.colour(forSerial: "XXXXXXXXDFDM") == .gold)
+        #expect(DeviceIdentityLookup.colour(forSerial: "xxxxxxxxdfdm") == .gold)
+        #expect(DeviceIdentityLookup.colour(forSerial: " XXXXXXXXDFDM\n") == .gold)
         // one of each generation
         #expect(DeviceIdentityLookup.colour(forSerial: "XXXXXXXXDCMK") == .pink)      // 2010
         #expect(DeviceIdentityLookup.colour(forSerial: "XXXXXXXXF4T0") == .purple)    // 2012
@@ -49,7 +49,7 @@ import Testing
         let ids = DeviceIdentityLookup.identities(fromDefaults: plist)
         // iPods only, most recently connected first
         #expect(ids.map(\.serial) == ["XXXXXXXXF4LP", "AAAAAAAAGK69", "XXXXXXXXDFDM"])
-        #expect(ids[2] == DeviceIdentity(serial: "XXXXXXXXDFDM", colour: .orange,
+        #expect(ids[2] == DeviceIdentity(serial: "XXXXXXXXDFDM", colour: .gold,
                                          modelName: "iPod shuffle (4th generation)", familyId: 133, connected: old))
 
         let latest = DeviceIdentityLookup.current(familyId: nil, defaults: plist)

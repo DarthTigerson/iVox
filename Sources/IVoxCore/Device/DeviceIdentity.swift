@@ -1,7 +1,7 @@
 import Foundation
 
 /// Case colours of the iPod shuffle 4th generation (2010, Late 2012, Mid 2015).
-public enum IPodColour: String, Sendable, Codable {
+public enum IPodColour: String, Sendable, Codable, CaseIterable {
     case silver, pink, blue, green, orange, purple, yellow, red, spaceGray, gold, slate
 }
 
@@ -34,7 +34,9 @@ public enum DeviceIdentityLookup {
     /// iTunes' iPod colour table), read 2026-12-31.
     static let suffixes: [String: (IPodColour, String)] = [
         // 2010 (MC584, MC585, MC749–MC751)
-        "DCMJ": (.silver, gen2010), "DCMK": (.pink, gen2010), "DFDM": (.orange, gen2010),
+        // DFDM: listed as orange 2010 in the original table, but a real gold shuffle reports it (2027-01-01),
+        // so the table is not fully reliable; the app lets the owner override the colour.
+        "DCMJ": (.silver, gen2010), "DCMK": (.pink, gen2010), "DFDM": (.gold, "iPod shuffle (4th generation)"),
         "DFDN": (.green, gen2010), "DFDP": (.blue, gen2010),
         // Late 2012, Rev A (MD773–MD780; Space Gray ME949 from 2013 replaces Slate)
         "F4RT": (.pink, gen2012), "F4RV": (.yellow, gen2012), "F4RW": (.blue, gen2012),

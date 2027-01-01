@@ -321,7 +321,7 @@ private struct HeroPodColumn: View {
         HStack(spacing: 0) {
             Rectangle().fill(.white.opacity(0.21)).frame(width: 1)
             VStack(spacing: 0) {
-                DeviceArtwork(colour: model.deviceIdentity?.colour)
+                DeviceArtwork(colour: model.deviceColour)
                     .frame(width: 64, height: 64)
                     .shadow(color: .black.opacity(0.22), radius: 1.5, y: 1)
                     .grayscale(state == .disconnected ? 1 : 0)

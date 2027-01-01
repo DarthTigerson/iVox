@@ -86,3 +86,18 @@ extension AppModel {
         await refreshDevice()
     }
 }
+
+extension AppModel {
+    /// Case colour of the connected iPod: the owner's choice if set, else the serial lookup.
+    var deviceColour: IPodColour? {
+        guard let id = deviceIdentity else { return nil }
+        return colourOverrides[id.serial].flatMap(IPodColour.init(rawValue:)) ?? id.colour
+    }
+
+    /// nil = back to automatic (serial lookup).
+    func setDeviceColour(_ colour: IPodColour?) {
+        guard let id = deviceIdentity else { return }
+        colourOverrides[id.serial] = colour?.rawValue
+        UserDefaults.standard.set(colourOverrides, forKey: "deviceColourOverrides")
+    }
+}

@@ -3,11 +3,12 @@ import SwiftUI
 
 /// iPod illustration with name, generation and capacity bar (mockup D header card).
 struct DeviceCard: View {
+    @Environment(AppModel.self) private var model
     var device: DeviceStatus
     var identity: DeviceIdentity?
 
-    /// Unknown serial → silver (the drawn shuffle in the default case colour).
-    private var colour: IPodColour { identity?.colour ?? .silver }
+    /// Owner override, else the serial lookup; unknown serial → silver (the default case colour).
+    private var colour: IPodColour { model.deviceColour ?? .silver }
     private var tint: Color { identity == nil ? Theme.shuffleTeal : colour.tint }
 
     var body: some View {
@@ -15,8 +16,11 @@ struct DeviceCard: View {
             DeviceArtwork(colour: colour).frame(width: 150, height: 150)
             VStack(alignment: .leading, spacing: 6) {
                 Text(device.name).font(.system(size: 26, weight: .semibold))
-                Text(subtitle)
-                    .font(.title3).foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Text(subtitle)
+                    if identity != nil { colourMenu }
+                }
+                .font(.title3).foregroundStyle(.secondary)
                 Spacer().frame(height: 14)
                 ProgressBar(fraction: device.usedFraction, fill: tint, height: 9)
                 HStack {
@@ -39,9 +43,28 @@ struct DeviceCard: View {
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.primary.opacity(0.08)))
     }
 
+    /// "Wrong colour?" — pick the case colour by hand; Automatic goes back to the serial lookup.
+    private var colourMenu: some View {
+        Menu {
+            Button("Automatic (\(identity?.colour.displayName ?? "Silver"))") { model.setDeviceColour(nil) }
+            Divider()
+            ForEach(IPodColour.allCases, id: \.self) { c in
+                Button { model.setDeviceColour(c) } label: {
+                    if c == colour { Label(c.displayName, systemImage: "checkmark") } else { Text(c.displayName) }
+                }
+            }
+        } label: {
+            Image(systemName: "paintpalette")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Wrong colour? Choose your iPod's colour")
+    }
+
     private var subtitle: String {
         var parts: [String] = []
-        if let identity { parts.append(identity.colour.displayName) }
+        if identity != nil { parts.append(colour.displayName) }
         parts.append(identity?.generation ?? "4th generation")
         parts.append(Format.bytes(device.totalBytes))
         return parts.joined(separator: " · ")
