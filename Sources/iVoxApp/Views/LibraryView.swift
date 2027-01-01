@@ -6,6 +6,7 @@ import SwiftUI
 struct LibraryView: View {
     @Environment(AppModel.self) private var model
     @ViewState private var search = ""
+    @ViewState private var filterPinned = false
     @AppStorage("libraryScope") private var scope: LibraryScope = .all
     @AppStorage("librarySortKey") private var sort: SortKey = .library
     @AppStorage("libraryLayout") private var layout: LibraryLayout = .grid
@@ -54,15 +55,35 @@ struct LibraryView: View {
 
     private var content: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                banners
+            // A lazy stack so the filter bar can be a pinned section header: it sticks under the toolbar while
+            // the shelf scrolls, so changing scope, filter or sort never needs a scroll back to the top.
+            LazyVStack(alignment: .leading, spacing: 22, pinnedViews: .sectionHeaders) {
+                banners.padding(.horizontal, 26)
                 if let detail = model.libraryDetail {
                     LibraryDetailView(detail: detail, filter: $filter, sort: $sort, layout: layout, search: search)
+                        .padding(.horizontal, 26)
                 } else {
-                    shelfContent
+                    if scope == .all, search.isEmpty, filter == .all, case let heroBooks = model.heroBooks, !heroBooks.isEmpty {
+                        ContinueListeningHero(books: heroBooks).padding(.horizontal, 26)
+                    }
+                    Section {
+                        VStack(alignment: .leading, spacing: 22) { shelfContent }
+                            .padding(.horizontal, 26)
+                    } header: {
+                        LibraryFilterBar(scope: $scope, filter: $filter, sort: $sort, books: countedBooks)
+                            // Stuck to the top once it sits against the scroll view's edge.
+                            .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 12 } action: { filterPinned = $0 }
+                            .padding(.horizontal, 26)
+                            .padding(.vertical, 8)
+                            .background {
+                                if filterPinned {
+                                    Rectangle().fill(.bar).overlay(alignment: .bottom) { Divider() }
+                                }
+                            }
+                            .padding(.vertical, -8)
+                    }
                 }
             }
-            .padding(.horizontal, 26)
             .padding(.vertical, 20)
         }
     }
@@ -71,10 +92,6 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var shelfContent: some View {
-        if scope == .all, search.isEmpty, filter == .all, case let heroBooks = model.heroBooks, !heroBooks.isEmpty {
-            ContinueListeningHero(books: heroBooks)
-        }
-        LibraryFilterBar(scope: $scope, filter: $filter, sort: $sort, books: countedBooks)
         switch scope {
         case .all: shelfItems
         case .books: BookShelf(books: filtered(sorted(searched)), layout: layout, emptyText: emptyText)
