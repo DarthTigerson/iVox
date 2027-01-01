@@ -15,17 +15,19 @@ struct LibraryStatusBar: View {
                     HStack(spacing: 6) { ProgressView().controlSize(.mini); Text("Syncing…") }
                 } else {
                     Label("Sync Now", systemImage: "arrow.triangle.2.circlepath")
+                        .imageScale(.small)
+                        .padding(.horizontal, 2)
                 }
             }
             .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+            .controlSize(.regular)
             .disabled(!model.canSync)
             .help(model.syncBlockedReason ?? "Send listening to Audiobookshelf now")
         }
         .font(.callout)
         .foregroundStyle(.secondary)
         .padding(.horizontal, 20)
-        .padding(.vertical, 7)
+        .padding(.vertical, 6)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
     }
