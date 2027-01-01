@@ -31,6 +31,8 @@ final class AppModel {
     var device: DeviceStatus?
     /// Serial, colour and model of the connected shuffle as macOS recorded it (nil when unknown / none).
     var deviceIdentity: DeviceIdentity?
+    /// True while an Eject is in progress.
+    var ejecting = false
     /// Owner-chosen case colour per serial, when the serial table guesses wrong. Stored in UserDefaults.
     var colourOverrides: [String: String] = UserDefaults.standard.dictionary(forKey: "deviceColourOverrides") as? [String: String] ?? [:]
     var syncing = false

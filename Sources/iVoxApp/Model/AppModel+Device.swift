@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import IVoxCore
 
@@ -118,5 +119,27 @@ extension AppModel {
         guard let id = deviceIdentity else { return }
         colourOverrides[id.serial] = choice.map { "\($0.0.rawValue)-\($0.1.rawValue)" }
         UserDefaults.standard.set(colourOverrides, forKey: "deviceColourOverrides")
+    }
+}
+
+extension AppModel {
+    /// Why Eject is unavailable right now (nil = can eject).
+    var ejectBlockedReason: String? {
+        if device == nil { return "No iPod connected" }
+        if syncing { return "Wait for the sync to finish" }
+        if !installs.isEmpty { return "Wait until the book has been added" }
+        return nil
+    }
+
+    /// Unmounts and ejects the iPod so it's safe to unplug. Detection sees the unmount and clears `device`.
+    func ejectDevice() async {
+        guard ejectBlockedReason == nil, let url = device?.mountURL else { return }
+        ejecting = true
+        defer { ejecting = false }
+        do {
+            try await Task.detached { try NSWorkspace.shared.unmountAndEjectDevice(at: url) }.value
+        } catch {
+            errorMessage = "Couldn’t eject the iPod: \(error.localizedDescription). Close anything using it (like Finder windows) and try again."
+        }
     }
 }
