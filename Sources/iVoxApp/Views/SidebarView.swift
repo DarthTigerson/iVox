@@ -21,8 +21,9 @@ struct SidebarView: View {
             Section {
                 ForEach(Screen.navItems) { s in
                     if s == .onIPod {
-                        Label(s.title, systemImage: s.symbol).tag(Item.screen(s))
+                        Label(s.title, systemImage: s.symbol)
                             .badge(model.device?.books.count ?? 0)
+                            .tag(Item.screen(s))
                     } else {
                         Label(s.title, systemImage: s.symbol).tag(Item.screen(s))
                     }
@@ -34,8 +35,9 @@ struct SidebarView: View {
                 Section("Collections") {
                     let counts = statusCounts
                     ForEach(Self.statuses, id: \.0) { f, title, symbol in
-                        Label(title, systemImage: symbol).tag(Item.status(f))
+                        Label(title, systemImage: symbol)
                             .badge(counts[f] ?? 0)
+                            .tag(Item.status(f))
                     }
                 }
             }

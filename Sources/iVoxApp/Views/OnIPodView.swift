@@ -26,12 +26,6 @@ struct OnIPodView: View {
                 FillPlanSheet(plan: plan) { model.addAll(plan) }
             }
         }
-        .toolbar {
-            if model.device != nil {
-                ToolbarItem { StatusDot(text: model.syncing ? "Syncing…" : "Connected", color: model.syncing ? .orange : .green).padding(.horizontal, 6) }
-                ToolbarItem { SyncNowButton() }
-            }
-        }
     }
 
     private func content(_ device: DeviceStatus) -> some View {
