@@ -41,5 +41,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-codesign -s - --force --deep "$APP"
+# A stable identity keeps macOS "Always Allow" for iVox's Keychain items across rebuilds
+# (ad-hoc signatures change every build). Create it once with scripts/setup-signing.sh.
+if security find-certificate -c "iVox Dev" >/dev/null 2>&1; then
+  codesign -s "iVox Dev" --force --deep "$APP"
+else
+  echo "note: no 'iVox Dev' identity (run scripts/setup-signing.sh); ad-hoc signing, Keychain will re-prompt after rebuilds"
+  codesign -s - --force --deep "$APP"
+fi
 echo "Built $APP"

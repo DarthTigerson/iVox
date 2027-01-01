@@ -35,13 +35,6 @@ public struct KeychainStore: SecretStore {
         guard let value else { return }
         var q = query(key)
         q[kSecValueData as String] = Data(value.utf8)
-        // Development builds are ad-hoc signed, so the signature changes on every build and a per-app ACL
-        // makes macOS prompt for the login password again. An open ACL lets any iVox build read it without
-        // prompting (trade-off: other apps running as this user could read this ABS token too).
-        var access: SecAccess?
-        if SecAccessCreate("iVox Audiobookshelf token" as CFString, nil, &access) == errSecSuccess, let access {
-            q[kSecAttrAccess as String] = access
-        }
         let status = SecItemAdd(q as CFDictionary, nil)
         guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
     }
