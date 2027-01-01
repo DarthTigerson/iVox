@@ -7,6 +7,8 @@ import Foundation
 //   GET  /api/libraries         LibraryController.findAll -> { libraries: [Library.toOldJSON()] }
 //   GET  /api/libraries/:id/items LibraryController.getLibraryItems -> { results: [LibraryItem.toOldJSONMinified()], total, ... }
 //   GET  /api/items/:id?expanded=1 LibraryItemController.findOne -> LibraryItem.toOldJSONExpanded()
+//   GET  /api/libraries/:id/authors LibraryController.getAuthors -> { authors: [Author.toJSON() + numBooks] }
+//   GET  /api/authors/:id       AuthorController.findOne -> Author.toJSON(); /image 404s without imagePath
 //   GET  /api/me/progress/:id   MeController.getMediaProgress -> MediaProgress.getOldMediaProgress() or 404
 //   POST /api/session/local     SessionController.syncLocal -> PlaybackSessionManager.syncLocalSession
 // Everything except identifiers is decoded leniently: ABS leaves many fields null.
@@ -78,6 +80,23 @@ struct CollectionsResponseDTO: Decodable {
         var books: [Book]?
     }
     var results: [Collection]
+}
+
+/// GET /api/libraries/:id/authors (LibraryController.getAuthors -> `{ authors: [...] }`); older or proxied
+/// servers may say `results`. Entries that don't decode (no id or name) are skipped, not fatal.
+struct AuthorsResponseDTO: Decodable {
+    struct Lossy: Decodable {
+        var author: ABSAuthor?
+        init(from decoder: Decoder) throws { author = try? ABSAuthor(from: decoder) }
+    }
+    var authors: [ABSAuthor]
+
+    private enum CodingKeys: String, CodingKey { case authors, results }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let list = try c.decodeIfPresent([Lossy].self, forKey: .authors) ?? c.decodeIfPresent([Lossy].self, forKey: .results) ?? []
+        authors = list.compactMap(\.author)
+    }
 }
 
 struct ChapterDTO: Decodable {

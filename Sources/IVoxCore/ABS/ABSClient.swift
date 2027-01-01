@@ -78,6 +78,26 @@ public final class ABSClient: Sendable {
         return r.results.map { ABSCollection(id: $0.id, name: $0.name, bookIds: ($0.books ?? []).map(\.id)) }
     }
 
+    /// GET /api/libraries/:id/authors — every author of the library, with bio and photo path when set.
+    public func authors(libraryId: String) async throws -> [ABSAuthor] {
+        try Self.decode(AuthorsResponseDTO.self, try await get(["api", "libraries", libraryId, "authors"])).authors
+    }
+
+    /// GET /api/authors/:id — one author (a fresh description after it was edited on the server).
+    public func author(id: String) async throws -> ABSAuthor {
+        try Self.decode(ABSAuthor.self, try await get(["api", "authors", id]))
+    }
+
+    /// GET /api/authors/:id/image (optionally resized with `width`) → image bytes, nil when the author has no photo (404).
+    public func authorImage(authorId: String, width: Int? = nil) async throws -> Data? {
+        do {
+            return try await get(["api", "authors", authorId, "image"],
+                                 query: width.map { [URLQueryItem(name: "width", value: String($0))] } ?? [])
+        } catch ABSError.http(404) {
+            return nil
+        }
+    }
+
     /// GET /api/items/:id?expanded=1 — chapters and audio files (excluded files dropped, sorted by index).
     public func book(id: String) async throws -> ABSBook {
         let data = try await get(["api", "items", id], query: [URLQueryItem(name: "expanded", value: "1")])

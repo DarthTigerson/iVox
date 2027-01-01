@@ -26,7 +26,46 @@ public enum SortKey: String, Sendable, CaseIterable, Identifiable {
     }
 }
 
+/// Numbers for an author or narrator profile header.
+public struct ProfileStats: Sendable, Equatable {
+    public var books: Int
+    /// Distinct series (first series of each book), in book order.
+    public var series: [String]
+    /// Total listening length, seconds.
+    public var duration: Double
+    public var finished: Int
+    public var onDevice: Int
+
+    public init(books: Int, series: [String], duration: Double, finished: Int, onDevice: Int) {
+        self.books = books; self.series = series; self.duration = duration; self.finished = finished; self.onDevice = onDevice
+    }
+}
+
 public enum Browse {
+    /// The ABS author whose name matches `name` (case-insensitive, surrounding spaces ignored).
+    public static func author(named name: String, in authors: [ABSAuthor]) -> ABSAuthor? {
+        let key = name.trimmingCharacters(in: .whitespaces)
+        return authors.first { $0.name.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(key) == .orderedSame }
+    }
+
+    /// Book, series, length, finished and on-device counts for a group's books.
+    public static func profileStats(_ books: [ABSBook], progress: [String: ABSProgress], onDevice: Set<String>) -> ProfileStats {
+        var series: [String] = []
+        for b in books { if let s = b.series.first?.name, !series.contains(s) { series.append(s) } }
+        return ProfileStats(books: books.count, series: series, duration: books.reduce(0) { $0 + $1.duration },
+                            finished: Shelf.finishedCount(books, progress: progress),
+                            onDevice: books.filter { onDevice.contains($0.id) }.count)
+    }
+
+    /// Authors of the books `narrator` read: most books first, then by name (names merged case-insensitively).
+    public static func authors(narratedBy narrator: String, in books: [ABSBook]) -> [String] {
+        let narrated = books.filter { $0.narrators.contains { $0.caseInsensitiveCompare(narrator) == .orderedSame } }
+        return groups(narrated, by: .author)
+            .enumerated()
+            .sorted { ($1.element.books.count, $0.offset) < ($0.element.books.count, $1.offset) }
+            .map(\.element.name)
+    }
+
     /// Groups books by author or narrator. Names merge case-insensitively (first spelling with a capital wins);
     /// groups are sorted by name, books keep their input order.
     public static func groups(_ books: [ABSBook], by key: GroupKey) -> [BookGroup] {

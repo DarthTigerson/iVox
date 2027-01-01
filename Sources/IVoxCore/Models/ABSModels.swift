@@ -176,3 +176,35 @@ public struct ABSListeningStats: Codable, Sendable, Equatable {
         dayOfWeek = try c.decodeIfPresent([String: Double].self, forKey: .dayOfWeek) ?? [:]
     }
 }
+
+/// An ABS author (`GET /api/libraries/:id/authors`). Narrators have no ABS entity; only authors do.
+public struct ABSAuthor: Codable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var name: String
+    /// Biography from ABS metadata (nil when unset or blank).
+    public var description: String?
+    /// Server-side path of the photo; nil means the author has none (`/api/authors/:id/image` would 404).
+    public var imagePath: String?
+    public var numBooks: Int?
+
+    public init(id: String, name: String, description: String?, imagePath: String?, numBooks: Int?) {
+        self.id = id; self.name = name; self.description = description; self.imagePath = imagePath; self.numBooks = numBooks
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, name, description, imagePath, numBooks }
+
+    /// Only `id` and `name` are required; every other field is dropped when null, blank or of the wrong type.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        func text(_ key: CodingKeys) -> String? {
+            guard let s = (try? c.decodeIfPresent(String.self, forKey: key)) ?? nil else { return nil }
+            let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            return t.isEmpty ? nil : t
+        }
+        description = text(.description)
+        imagePath = text(.imagePath)
+        numBooks = (try? c.decodeIfPresent(Int.self, forKey: .numBooks)) ?? nil
+    }
+}
