@@ -16,13 +16,31 @@ enum Snapshotter {
             try? await Task.sleep(for: .seconds(1.5))
             captureMainWindow(to: dir.appendingPathComponent("\(screen.rawValue).png"))
         }
-        // A series page (the first stack on the shelf).
-        if let series = Shelf.items(model.books, progress: model.progress, filter: .all).lazy.compactMap(\.seriesName).first {
-            model.openSeries(series)
+        // Each Library scope (the scope is @AppStorage, so restore the user's value afterwards).
+        model.selection = .library
+        let scopeKey = "libraryScope"
+        let savedScope = UserDefaults.standard.object(forKey: scopeKey)
+        for scope in LibraryScope.allCases where scope != .all {
+            UserDefaults.standard.set(scope.rawValue, forKey: scopeKey)
             try? await Task.sleep(for: .seconds(1.5))
-            captureMainWindow(to: dir.appendingPathComponent("series.png"))
-            model.librarySeries = nil
+            captureMainWindow(to: dir.appendingPathComponent("library-\(scope.rawValue).png"))
         }
+        if let savedScope { UserDefaults.standard.set(savedScope, forKey: scopeKey) } else { UserDefaults.standard.removeObject(forKey: scopeKey) }
+        // Detail pages: the first series stack on the shelf, a collection and an author.
+        var details: [(String, LibraryDetail)] = []
+        if let series = Shelf.items(model.books, progress: model.progress, filter: .all).lazy.compactMap(\.seriesName).first {
+            details.append(("series", .series(series)))
+        }
+        if let c = model.collections.first { details.append(("collection", .collection(c.id))) }
+        if let a = Browse.groups(model.books, by: .author).max(by: { $0.books.count < $1.books.count }) {
+            details.append(("author", .author(a.name)))
+        }
+        for (name, detail) in details {
+            model.openDetail(detail)
+            try? await Task.sleep(for: .seconds(1.5))
+            captureMainWindow(to: dir.appendingPathComponent("\(name).png"))
+        }
+        model.libraryDetail = nil
         for (name, view) in extra {
             let r = ImageRenderer(content: view)
             r.scale = 2

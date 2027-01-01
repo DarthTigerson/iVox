@@ -5,6 +5,8 @@ import SwiftUI
 struct DeviceRow: View {
     @Environment(AppModel.self) private var model
     var showCapacity = false
+    /// Sidebar: "N books" after the connection state.
+    var bookCount: Int?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -25,6 +27,8 @@ struct DeviceRow: View {
     private var stateText: String {
         guard let d = model.device else { return model.deviceDisabled ? "Detection off" : "Not connected" }
         if model.syncing { return "Syncing…" }
-        return showCapacity ? "Connected · \(Format.bytes(d.totalBytes))" : "Connected"
+        if showCapacity { return "Connected · \(Format.bytes(d.totalBytes))" }
+        if let bookCount { return bookCount == 1 ? "1 book" : "\(bookCount) books" }
+        return "Connected"
     }
 }

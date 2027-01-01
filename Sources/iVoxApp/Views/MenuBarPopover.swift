@@ -12,7 +12,7 @@ struct MenuBarPopover: View {
         let streak = model.streakDays
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("iVox", systemImage: "waveform").font(.headline).foregroundStyle(Theme.accent)
+                Label("iVox", systemImage: "waveform").font(.headline).foregroundStyle(Theme.accentText)
                     .labelStyle(.titleAndIcon)
                 Spacer()
                 // The only way into Settings when "Show in Dock" is off (no app menu then).
@@ -37,10 +37,10 @@ struct MenuBarPopover: View {
                 if streak > 0 { Text("\(streak)-day streak") }
             }
             .font(.callout.weight(.medium))
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(Theme.accentText)
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(Color.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             HStack {
                 Text("Last sync")
                 Spacer()
@@ -64,6 +64,5 @@ struct MenuBarPopover: View {
         }
         .padding(14)
         .frame(width: 280)
-        .tint(Theme.accent)
     }
 }

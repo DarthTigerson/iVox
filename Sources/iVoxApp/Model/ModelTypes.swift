@@ -3,18 +3,19 @@ import IVoxCore
 
 /// Sidebar destinations.
 enum Screen: String, Hashable, CaseIterable, Identifiable {
-    case server, library, onIPod, sync
+    case library, sync, stats, onIPod, server
     var id: String { rawValue }
 
-    /// Rows in the sidebar's nav list. On iPod is reached through the Devices row instead.
-    static let navItems: [Screen] = [.server, .library, .sync]
+    /// Rows in the sidebar's nav list. Stats, On iPod and Server are reached through the blocks pinned at the bottom.
+    static let navItems: [Screen] = [.library, .sync]
 
     var title: String {
         switch self {
         case .server: "Server"
         case .library: "Library"
         case .onIPod: "On iPod"
-        case .sync: "Sync"
+        case .sync: "Sync history"
+        case .stats: "Listening stats"
         }
     }
 
@@ -24,6 +25,40 @@ enum Screen: String, Hashable, CaseIterable, Identifiable {
         case .library: "books.vertical"
         case .onIPod: "ipodshuffle.gen4"
         case .sync: "arrow.triangle.2.circlepath"
+        case .stats: "chart.bar.xaxis"
+        }
+    }
+}
+
+/// How the Library shelf is browsed (the segmented control in the filter bar).
+enum LibraryScope: String, CaseIterable, Identifiable {
+    case all, books, series, collections, authors, narrators
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .all: "All"
+        case .books: "Books"
+        case .series: "Series"
+        case .collections: "Collections"
+        case .authors: "Authors"
+        case .narrators: "Narrators"
+        }
+    }
+}
+
+/// A page inside the Library showing one group's books (nil = the shelf).
+enum LibraryDetail: Hashable {
+    case series(String)
+    case collection(String)   // collection id
+    case author(String)
+    case narrator(String)
+
+    var kindTitle: String {
+        switch self {
+        case .series: "Series"
+        case .collection: "Collection"
+        case .author: "Author"
+        case .narrator: "Narrator"
         }
     }
 }

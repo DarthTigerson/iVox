@@ -1,7 +1,8 @@
 import IVoxCore
 import SwiftUI
 
-/// Navigation, the iPod (selecting it opens On iPod), weekly listening, and the server status pinned at the bottom.
+/// Library and Sync history on top; stats, the iPod and the server status pinned at the bottom.
+/// The whole sidebar sits on a soft tint of the system accent colour.
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
 
@@ -13,20 +14,10 @@ struct SidebarView: View {
                     Label(s.title, systemImage: s.symbol).tag(s)
                 }
             }
-            Section("Devices") {
-                // A real list row, so it gets the same selection highlight and arrow-key navigation as the rows above.
-                DeviceRow()
-                    .badge(model.device?.books.count ?? 0)
-                    .tag(Screen.onIPod)
-                    .help("Show what’s on your iPod")
-                    .accessibilityLabel("On iPod")
-            }
-            Section {
-                WeeklyStatsView().padding(.vertical, 6)
-            }
-            .selectionDisabled()
         }
+        .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom, spacing: 0) { SidebarFooter() }
-        .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
+        .background(Color.accentColor.opacity(0.14))
+        .navigationSplitViewColumnWidth(min: 210, ideal: 230, max: 290)
     }
 }

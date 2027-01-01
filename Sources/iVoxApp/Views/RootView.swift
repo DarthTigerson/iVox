@@ -12,9 +12,9 @@ struct RootView: View {
             case .library: LibraryView()
             case .onIPod: OnIPodView()
             case .sync: SyncLogView()
+            case .stats: StatsView()
             }
         }
-        .tint(Theme.accent)
         .alert("iVox", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: {

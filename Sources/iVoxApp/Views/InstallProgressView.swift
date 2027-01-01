@@ -10,10 +10,10 @@ struct InstallProgressView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(phase.label)
                 .font(compact ? .caption : .callout)
-                .foregroundStyle(isFailed ? AnyShapeStyle(.red) : AnyShapeStyle(Theme.accent))
+                .foregroundStyle(isFailed ? AnyShapeStyle(.red) : AnyShapeStyle(Theme.accentText))
                 .lineLimit(1)
             if let f = phase.fraction {
-                ProgressBar(fraction: f, fill: Theme.accent, height: 4)
+                ProgressBar(fraction: f, fill: Color.accentColor, height: 4)
             } else if !isFailed {
                 ProgressView().progressViewStyle(.linear).controlSize(.small)
             }

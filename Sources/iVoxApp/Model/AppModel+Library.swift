@@ -25,9 +25,18 @@ extension AppModel {
     }
 
     /// Last 7 days of listening: server stats when available, else what iVox synced off the iPod.
-    var weekDays: [ListeningStats.Day] {
-        if let s = serverStats { return ListeningStats.minutesPerDay(serverDays: s.days, endingOn: Date()) }
-        return ListeningStats.minutesPerDay(log, endingOn: Date())
+    var weekDays: [ListeningStats.Day] { listeningDays(7) }
+
+    /// Last `count` days of listening, oldest first (server stats, else the iPod sync log).
+    func listeningDays(_ count: Int) -> [ListeningStats.Day] {
+        if let s = serverStats { return ListeningStats.minutesPerDay(serverDays: s.days, endingOn: Date(), days: count) }
+        return ListeningStats.minutesPerDay(log, endingOn: Date(), days: count)
+    }
+
+    /// ABS collections of the library. Failures are not fatal: the Collections scope just stays empty.
+    func loadCollections(libraryId: String) async {
+        guard let session else { return }
+        collections = (try? await session.withClient { try await $0.collections(libraryId: libraryId) }) ?? []
     }
     var streakDays: Int {
         if let s = serverStats { return ListeningStats.streak(serverDays: s.days, today: Date()) }
@@ -82,9 +91,41 @@ extension AppModel {
     }
 
     /// Opens a series page in the Library.
-    func openSeries(_ name: String) {
-        librarySeries = name
+    func openSeries(_ name: String) { openDetail(.series(name)) }
+
+    /// Opens a series / collection / author / narrator page in the Library.
+    func openDetail(_ detail: LibraryDetail) {
+        libraryDetail = detail
         selection = .library
+    }
+
+    /// The books a detail page lists, in its natural order (series: reading order; collection: collection order).
+    func books(for detail: LibraryDetail) -> [ABSBook] {
+        switch detail {
+        case .series(let name): books(inSeries: name)
+        case .collection(let id): collections.first { $0.id == id }.map { Browse.books(in: $0, from: books) } ?? []
+        case .author(let name): group(name, by: .author)?.books ?? []
+        case .narrator(let name): group(name, by: .narrator)?.books ?? []
+        }
+    }
+
+    /// Title of a detail page.
+    func title(for detail: LibraryDetail) -> String {
+        switch detail {
+        case .series(let name), .author(let name), .narrator(let name): name
+        case .collection(let id): collections.first { $0.id == id }?.name ?? "Collection"
+        }
+    }
+
+    private func group(_ name: String, by key: GroupKey) -> BookGroup? {
+        Browse.groups(books, by: key).first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+    }
+
+    /// Series stacks for the Series scope (every series, even with one book), in library order.
+    var seriesGroups: [BookGroup] {
+        var order: [String] = []
+        for b in books { if let s = b.series.first?.name, !order.contains(s) { order.append(s) } }
+        return order.map { BookGroup(name: $0, books: books(inSeries: $0)) }
     }
 }
 

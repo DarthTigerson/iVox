@@ -42,9 +42,9 @@ struct SyncLogRow: View {
         } else {
             Image(systemName: entry.listened >= 30 ? "headphones" : "checkmark")
                 .font(.callout.weight(.bold))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.accentText)
                 .frame(width: 30, height: 30)
-                .background(Theme.accent.opacity(0.16), in: Circle())
+                .background(Color.accentColor.opacity(0.16), in: Circle())
         }
     }
 }

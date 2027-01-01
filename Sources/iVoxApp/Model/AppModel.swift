@@ -42,8 +42,10 @@ final class AppModel {
     var heroDetail: ABSBook?
     /// "Up next" suggestions the user waved away (by suggested book id), until the app quits.
     var dismissedUpNext: Set<String> = []
-    /// Series page open in the Library (nil = the shelf).
-    var librarySeries: String?
+    /// Series / collection / author / narrator page open in the Library (nil = the shelf).
+    var libraryDetail: LibraryDetail?
+    /// ABS collections of the selected library (empty when the server has none or they failed to load).
+    var collections: [ABSCollection] = []
 
     var isLoggedIn: Bool { auth.isSignedIn }
 

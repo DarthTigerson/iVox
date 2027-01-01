@@ -24,7 +24,7 @@ struct SyncLogView: View {
                 }
             }
         }
-        .navigationTitle("Sync")
+        .navigationTitle("Sync history")
         .toolbar {
             ToolbarItem { SyncNowButton() }
         }

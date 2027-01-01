@@ -48,12 +48,12 @@ struct UpNextCard: View {
     var body: some View {
         let series = offer.finished.series.first?.name ?? ""
         let blocker = model.addBlocker(for: offer.next)
-        SuggestionPanel(symbol: "text.book.closed", tint: Theme.accent) {
+        SuggestionPanel(symbol: "text.book.closed", tint: Color.accentColor) {
             HStack(spacing: 14) {
                 CoverImage(bookId: offer.next.id, title: offer.next.title, author: offer.next.author, cornerRadius: 4)
                     .frame(width: 46)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Up next in \(series)").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.accent)
+                    Text("Up next in \(series)").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.accentText)
                     (Text("You finished ") + Text(offer.finished.title).italic() + Text(". Add ")
                      + Text(offer.next.title).fontWeight(.semibold)
                      + Text(offer.next.sequenceLabel(in: series).map { " (\($0))" } ?? "") + Text(" to your iPod?"))

@@ -1,7 +1,7 @@
 import IVoxCore
 import SwiftUI
 
-/// Shelf grid item: cover with progress badge, serif title, author · length, add button + size.
+/// Shelf grid item: cover with progress badge, then the shared card caption (title, author · length), add button + size.
 struct BookCard: View {
     @Environment(AppModel.self) private var model
     var book: ABSBook
@@ -28,19 +28,8 @@ struct BookCard: View {
                     }
                 }
                 .padding(.bottom, 4)
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                if let sequenceLabel {
-                    Text(sequenceLabel).font(.callout.weight(.semibold)).foregroundStyle(Theme.accent).monospacedDigit()
-                }
-                Text(book.title)
-                    .font(Theme.serif(.title3, .medium))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(finished ? .secondary : .primary)
-            Text("\(book.author) · \(Format.duration(book.duration))")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            CardCaption(title: book.title, secondary: "\(book.author) · \(Format.duration(book.duration))",
+                        sequenceLabel: sequenceLabel, dimmed: finished)
             HStack {
                 AddToIPodButton(book: book)
                 Spacer(minLength: 4)

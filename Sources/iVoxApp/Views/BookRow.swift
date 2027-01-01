@@ -19,7 +19,7 @@ struct BookRow: View {
                 .frame(width: 48)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
-                    if let sequenceLabel { Text(sequenceLabel).foregroundStyle(Theme.accent).monospacedDigit() }
+                    if let sequenceLabel { Text(sequenceLabel).foregroundStyle(Theme.accentText).monospacedDigit() }
                     Text(book.title).foregroundStyle(finished ? .secondary : .primary)
                 }
                 .font(.body.weight(.semibold)).lineLimit(1)
@@ -32,7 +32,7 @@ struct BookRow: View {
                     Label("Finished", systemImage: "checkmark").foregroundStyle(Theme.shuffleTeal)
                 } else if let p = model.progress[book.id], model.readStatus(book) == .reading {
                     HStack(spacing: 5) {
-                        ProgressRing(fraction: p.progress, track: .secondary.opacity(0.3), fill: Theme.accent).frame(width: 11, height: 11)
+                        ProgressRing(fraction: p.progress, track: .secondary.opacity(0.3), fill: Color.accentColor).frame(width: 11, height: 11)
                         Text("\(Int((p.progress * 100).rounded()))%")
                     }
                     .foregroundStyle(.secondary)

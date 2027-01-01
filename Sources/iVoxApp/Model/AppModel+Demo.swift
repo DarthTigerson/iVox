@@ -21,13 +21,22 @@ extension AppModel {
             ("Under the Sound", "Jonas Rook", 9.0, 360, "The Sound Trilogy", "2"),
             ("Beyond the Sound", "Jonas Rook", 10.1, 404, "The Sound Trilogy", "3"),
         ]
+        let narrators = ["Alex Moreno", "Priya Shah", "Tom Whitfield", "June Calloway", "Kenji Aoki"]
         books = samples.enumerated().map { i, s in
             let dur = s.2 * 3600
             let n = 16 + i
             let chapters = (0..<n).map { c in ABSChapter(id: c, start: dur / Double(n) * Double(c), end: dur / Double(n) * Double(c + 1), title: "Chapter \(c + 1)") }
             return ABSBook(id: "demo-\(i)", title: s.0, author: s.1, duration: dur, chapters: chapters, audioFiles: [], sizeBytes: s.3 * 1_000_000,
-                           series: s.4.map { [ABSSeriesRef(name: $0, sequence: s.5)] } ?? [])
+                           series: s.4.map { [ABSSeriesRef(name: $0, sequence: s.5)] } ?? [],
+                           narrators: [narrators[i % narrators.count]] + (i % 5 == 0 ? ["Rosa Delgado"] : []),
+                           addedAt: Date().addingTimeInterval(-Double((i * 7 + 3) % 17) * 86_400 * 4),
+                           publishedYear: 1998 + (i * 5) % 27)
         }
+        collections = [
+            ABSCollection(id: "col-evenings", name: "Cosy evenings", bookIds: [1, 3, 7, 9, 6].map { "demo-\($0)" }),
+            ABSCollection(id: "col-scifi", name: "Space & signals", bookIds: [5, 12, 13, 14, 2, 6].map { "demo-\($0)" }),
+            ABSCollection(id: "col-road", name: "Road trip", bookIds: ["demo-4", "demo-15"]),
+        ]
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         for (i, f) in [(0, 0.34), (1, 0.54), (3, 0.75), (4, 0.62), (5, 0.18), (8, 1.0), (9, 1.0), (14, 1.0)] {
             let b = books[i]
@@ -54,6 +63,15 @@ extension AppModel {
 
         let cal = Calendar.current
         let minutes: [Double] = [38, 72, 41, 95, 63, 30, 42]
+        // Server-style stats (all devices) for the Stats page: 30 days, a few gaps, this week = the log above.
+        var days: [String: Double] = [:]
+        for back in 0..<30 {
+            let d = cal.date(byAdding: .day, value: -back, to: Date())!
+            let c = cal.dateComponents([.year, .month, .day], from: d)
+            let m = back < 7 ? minutes[6 - back] : [0, 25, 48, 66, 0, 34, 80, 55, 12, 90][back % 10]
+            if m > 0 { days[String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)] = m * 60 }
+        }
+        serverStats = ABSListeningStats(totalTime: 412 * 3600 + 37 * 60, today: minutes[6] * 60, days: days, dayOfWeek: [:])
         log = minutes.enumerated().reversed().map { i, m in
             let date = cal.date(byAdding: .day, value: -(6 - i), to: cal.date(bySettingHour: 9, minute: 41, second: 0, of: Date())!)!
             let b = books[[0, 4, 5][i % 3]]

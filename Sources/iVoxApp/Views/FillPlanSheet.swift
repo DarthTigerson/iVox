@@ -13,7 +13,7 @@ struct FillPlanSheet: View {
         let freeAfter = max(0, (model.device?.freeBytes ?? 0) - model.reservedBytes - total)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Image(systemName: "wand.and.stars").font(.title2).foregroundStyle(Theme.accent)
+                Image(systemName: "wand.and.stars").font(.title2).foregroundStyle(Theme.accentText)
                 Text("Fill my shuffle").font(.title2.weight(.semibold))
             }
             Text("Books you’re reading come first (most recent first), then the next book of each series you’re reading.")
@@ -60,7 +60,6 @@ struct FillPlanSheet: View {
         }
         .padding(20)
         .frame(width: 460)
-        .tint(Theme.accent)
     }
 
     private func reason(_ book: ABSBook) -> String {

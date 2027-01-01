@@ -26,8 +26,8 @@ struct AddToIPodButton: View {
                         .font(.callout.weight(.medium))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 5)
-                        .background(Capsule().fill(prominentOnDark ? Color.white.opacity(0.18) : Theme.accent.opacity(0.16)))
-                        .foregroundStyle(prominentOnDark ? Color.white : Theme.accent)
+                        .background(Capsule().fill(prominentOnDark ? Color.white.opacity(0.18) : Color.accentColor.opacity(0.16)))
+                        .foregroundStyle(prominentOnDark ? Color.white : Theme.accentText)
                 }
                 .buttonStyle(.plain)
                 .disabled(blocker != nil)

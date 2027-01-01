@@ -1,21 +1,21 @@
-import AppKit
 import SwiftUI
 
-/// Colours from the B · Bookshelf mockup: a warm rose accent and a burgundy hero.
+/// App colours. The accent is the Mac's system accent (`Color.accentColor`); only the
+/// Continue-listening hero keeps its own palette until it is redesigned.
 enum Theme {
-    static let accent = Color(nsColor: NSColor(name: "ivoxAccent") { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.95, green: 0.60, blue: 0.54, alpha: 1)
-            : NSColor(srgbRed: 0.71, green: 0.28, blue: 0.35, alpha: 1)
-    })
-
+    /// Background of the Continue-listening hero only.
     static let heroGradient = LinearGradient(
         colors: [Color(red: 0.36, green: 0.13, blue: 0.22), Color(red: 0.55, green: 0.21, blue: 0.29)],
         startPoint: .leading, endPoint: .trailing)
-
-    /// Teal of the shuffle illustration (D · Device mockup).
-    static let shuffleTeal = Color(red: 0.36, green: 0.74, blue: 0.68)
+    /// Progress colour on the Continue-listening hero only.
     static let progressFill = Color(red: 0.98, green: 0.80, blue: 0.55)
+
+    /// Teal of the shuffle illustration (D · Device mockup); also marks finished books.
+    static let shuffleTeal = Color(red: 0.36, green: 0.74, blue: 0.68)
+
+    /// The system accent for text and symbols, pulled towards the text colour so light accents
+    /// (yellow, green) stay readable on light backgrounds and dark ones on dark backgrounds.
+    static let accentText = Color.accentColor.mix(with: .primary, by: 0.35)
 
     static func serif(_ style: Font.TextStyle, _ weight: Font.Weight = .regular) -> Font {
         .system(style, design: .serif).weight(weight)
