@@ -38,21 +38,30 @@ extension AppModel {
             ABSCollection(id: "col-scifi", name: "Space & signals", bookIds: [5, 12, 13, 14, 2, 6].map { "demo-\($0)" }),
             ABSCollection(id: "col-road", name: "Road trip", bookIds: ["demo-4", "demo-15"]),
         ]
-        authors = [
-            ABSAuthor(id: "au-eden", name: "Eden Matsuda",
-                      description: "Eden Matsuda writes quiet, character-driven science fiction about the people who keep long voyages running: cooks, mechanics, the night-shift navigator nobody thanks. Before writing full time she spent a decade as a flight controller, and the Orbit Cycle grew out of the notebooks she kept on long overnight passes. She lives by the sea in Hokkaido with two cats and an unreasonable number of radios, and is at work on a fifth Orbit book.",
-                      imagePath: "demo", numBooks: 4),
-            ABSAuthor(id: "au-sam", name: "Sam Okafor",
-                      description: "Sam Okafor grew up on a farm outside Enugu and now teaches writing in Leeds. The Long Field Saga follows three generations of one family and the land they can't quite leave.",
-                      imagePath: nil, numBooks: 3),
-            ABSAuthor(id: "au-jonas", name: "Jonas Rook",
-                      description: "Norwegian-born thriller writer. The Sound Trilogy is set along the fjords he sailed as a boy.",
-                      imagePath: nil, numBooks: 3),
-            ABSAuthor(id: "au-mira", name: "Mira Calder",
-                      description: "Mira Calder is an archivist turned novelist. The Sun Archive is her debut.",
-                      imagePath: nil, numBooks: 1),
+        let bios: [(String, String)] = [
+            ("Eden Matsuda", "Eden Matsuda writes quiet, character-driven science fiction about the people who keep long voyages running: cooks, mechanics, the night-shift navigator nobody thanks. Before writing full time she spent a decade as a flight controller, and the Orbit Cycle grew out of the notebooks she kept on long overnight passes. She lives by the sea in Hokkaido with two cats and an unreasonable number of radios, and is at work on a fifth Orbit book."),
+            ("Sam Okafor", "Sam Okafor grew up on a farm outside Enugu and now teaches writing in Leeds. The Long Field Saga follows three generations of one family and the land they can't quite leave."),
+            ("Jonas Rook", "Norwegian-born thriller writer. The Sound Trilogy is set along the fjords he sailed as a boy."),
+            ("Mira Calder", "Mira Calder is an archivist turned novelist. The Sun Archive is her debut."),
+            ("Beatrice Fen", "Beatrice Fen writes coastal gothic from a draughty cottage on the Norfolk coast."),
+            ("Theo Larkin", "A former network engineer, Theo Larkin writes fast near-future thrillers about the systems we forget we depend on."),
+            ("Leona Ash", "Leona Ash is a botanist and novelist whose books grow slowly and then all at once."),
+            ("Nora Vale", "Nora Vale spent ten years as a wildlife sound recordist before turning to fiction."),
+            ("Ito Haruka", "Ito Haruka writes historical fiction set in Edo-period Japan."),
+            ("Ines Moreau", "Ines Moreau writes speculative fiction about weather, memory and the things we can't keep."),
         ]
-        if let photo = Self.demoPortrait() { authorPhotos.store(photo, for: "au-eden") }
+        authors = bios.map { name, bio in
+            ABSAuthor(id: "au-" + Self.slug(name), name: name, description: bio, imagePath: "demo",
+                      numBooks: books.filter { $0.author == name }.count)
+        }
+        for a in authors {
+            if let photo = Self.demoArt("author-" + Self.slug(a.name)) ?? (a.name == "Eden Matsuda" ? Self.demoPortrait() : nil) {
+                authorPhotos.store(photo, for: a.id)
+            }
+        }
+        for b in books {
+            if let cover = Self.demoArt(Self.slug(b.title)) { coverCache.store(cover, for: b.id) }
+        }
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         for (i, f) in [(0, 0.34), (1, 0.54), (3, 0.75), (4, 0.62), (5, 0.18), (8, 1.0), (9, 1.0), (14, 1.0)] {
             let b = books[i]
@@ -60,7 +69,8 @@ extension AppModel {
                                          progress: f, isFinished: f >= 1, lastUpdate: now - Int64(i) * 3_600_000)
         }
         for b in books { heroDetails[b.id] = b }
-        if let cover = Self.demoCover(title: books[0].title, author: books[0].author) { coverCache.store(cover, for: books[0].id) }
+        if Self.demoArt(Self.slug(books[0].title)) == nil,
+           let cover = Self.demoCover(title: books[0].title, author: books[0].author) { coverCache.store(cover, for: books[0].id) }
         serverConfig = ServerConfig(baseURL: URL(string: "https://abs.example.com")!, username: "reader")
         libraries = [ABSLibrary(id: "lib", name: "Audiobooks", mediaType: "book")]
         selectedLibraryId = "lib"
@@ -104,6 +114,18 @@ extension AppModel {
         // Library order: a series stack and a finished book in the first row of the shelf.
         let front = [0, 8, 9, 5]
         books = front.map { books[$0] } + books.enumerated().filter { !front.contains($0.offset) }.map(\.element)
+    }
+
+    /// "The Sun Archive" → "the-sun-archive" (file names of the bundled demo art).
+    static func slug(_ s: String) -> String {
+        s.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: "-")
+    }
+
+    /// Bundled fictional demo art (`Resources/Demo/<name>.jpg`, generated for README screenshots).
+    static func demoArt(_ name: String) -> NSImage? {
+        let url = DeviceArt.bundle?.url(forResource: name, withExtension: "jpg", subdirectory: "Demo")
+            ?? DeviceArt.bundle?.url(forResource: name, withExtension: "jpg")
+        return url.flatMap { NSImage(contentsOf: $0) }
     }
 
     /// A drawn stand-in "photo" for one demo author, so snapshots show the photo path as well as initials.
