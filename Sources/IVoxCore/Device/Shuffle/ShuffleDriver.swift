@@ -116,8 +116,6 @@ public final class ShuffleDriver: DeviceDriver {
     public func addTracks(_ tracks: [TrackToAdd]) throws -> [DeviceTrack] {
         guard !tracks.isEmpty else { return [] }
         let fm = FileManager.default
-        // Free space held by earlier adds that were cut off before the database was written.
-        try removeOrphanedFiles()
         var db = try loadDatabase()
         var stats = try alignedStats(count: db.tracks.count)
         var sidecar = loadSidecar()
@@ -126,6 +124,10 @@ public final class ShuffleDriver: DeviceDriver {
         // Space check before touching the device.
         var needed: Int64 = 0
         for t in tracks {
+            if let p = t.devicePath {
+                guard fileExists(devicePath: p) else { throw DeviceError.io("missing on iPod: \(p)") }
+                continue
+            }
             guard let size = (try? fm.attributesOfItem(atPath: t.source.path))?[.size] as? NSNumber else {
                 throw DeviceError.io("source missing: \(t.source.path)")
             }
@@ -145,13 +147,22 @@ public final class ShuffleDriver: DeviceDriver {
         var newIndices: [Int] = []
         do {
             for t in tracks {
-                let ext = t.source.pathExtension.isEmpty ? "m4a" : t.source.pathExtension.lowercased()
-                let dir = dirs[(nextNumber - 1) % dirs.count]
-                let name = String(format: "IVOX%04d.%@", nextNumber, ext)
-                nextNumber += 1
-                let dest = musicDir.appendingPathComponent(dir).appendingPathComponent(name)
-                try fm.copyItem(at: t.source, to: dest)
-                copied.append(dest)
+                let ext: String, dir: String, name: String
+                if let p = t.devicePath {
+                    // Already on the iPod: register it where it is; never copy over it or roll it back.
+                    let parts = Self.normalise(p).split(separator: "/").map(String.init)
+                    guard parts.count >= 2 else { throw DeviceError.io("bad device path: \(p)") }
+                    name = parts[parts.count - 1]; dir = parts[parts.count - 2]
+                    ext = (name as NSString).pathExtension.lowercased()
+                } else {
+                    ext = t.source.pathExtension.isEmpty ? "m4a" : t.source.pathExtension.lowercased()
+                    dir = dirs[(nextNumber - 1) % dirs.count]
+                    name = String(format: "IVOX%04d.%@", nextNumber, ext)
+                    nextNumber += 1
+                    let dest = musicDir.appendingPathComponent(dir).appendingPathComponent(name)
+                    try fm.copyItem(at: t.source, to: dest)
+                    copied.append(dest)
+                }
 
                 let dbid = Self.newId(&usedIds)
                 var r = ShuffleTrackRecord(
@@ -231,13 +242,18 @@ public final class ShuffleDriver: DeviceDriver {
         }
     }
 
+    public func fileExists(devicePath: String) -> Bool {
+        FileManager.default.fileExists(atPath: fileURL(forDevicePath: devicePath).path)
+    }
+
     /// iVox audio files (`IVOXnnnn.*`, plus their `._` companions) that the database doesn't list —
     /// left behind when an add was cut off (e.g. the app quit mid-copy). Other files are never included.
-    public func orphanedFiles() throws -> [URL] {
+    public func orphanedFiles(keeping: Set<String> = []) throws -> [URL] {
         let fm = FileManager.default
         // Without a database there's nothing to compare against — never guess.
         guard fm.fileExists(atPath: sdURL.path) else { return [] }
         let listed = Set(try loadDatabase().tracks.map { Self.normalise($0.path).lowercased() })
+            .union(keeping.map { Self.normalise($0).lowercased() })
         var orphans: [URL] = []
         for d in try musicDirs() {
             let dir = musicDir.appendingPathComponent(d)
@@ -254,10 +270,10 @@ public final class ShuffleDriver: DeviceDriver {
 
     /// Deletes `orphanedFiles()`; returns the bytes freed.
     @discardableResult
-    public func removeOrphanedFiles() throws -> Int64 {
+    public func removeOrphanedFiles(keeping: Set<String> = []) throws -> Int64 {
         let fm = FileManager.default
         var freed: Int64 = 0
-        for u in try orphanedFiles() {
+        for u in try orphanedFiles(keeping: keeping) {
             let size = ((try? fm.attributesOfItem(atPath: u.path))?[.size] as? NSNumber)?.int64Value ?? 0
             if (try? fm.removeItem(at: u)) != nil { freed += size }
         }

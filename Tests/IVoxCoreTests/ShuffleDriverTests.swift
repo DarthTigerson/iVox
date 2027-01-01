@@ -255,28 +255,39 @@ private func chapter(_ v: FakeVolume, _ n: Int, book: String = "Café Über 日�
     #expect(u16(0x10) == 1)
 }
 
-@Test func testAddTracksCleansUpOrphanedIVoxFilesFirst() throws {
+@Test func testOrphanedFilesAreCleanedButKeptPathsSurvive() throws {
     let v = try FakeVolume(withRealDatabase: true)
     let driver = try ShuffleDriver(mountURL: v.root, speech: FakeSpeech())
     let kept = try driver.addTracks([try chapter(v, 1)])
     // Leftovers of an add that was cut off (app quit mid-copy): files the database never listed.
-    try Data(count: 4000).write(to: v.url("iPod_Control/Music/F01/IVOX0002.m4a"))
-    try Data(count: 4000).write(to: v.url("iPod_Control/Music/F02/IVOX0003.m4a"))
     // (`._` AppleDouble companions are real files on the iPod's FAT volume, but APFS folds them into xattrs,
     //  so they can't be staged here; orphanedFiles() matches them by their base name.)
+    try Data(count: 4000).write(to: v.url("iPod_Control/Music/F01/IVOX0002.m4a"))
+    try Data(count: 4000).write(to: v.url("iPod_Control/Music/F02/IVOX0003.m4a"))
     try Data(count: 10).write(to: v.url("iPod_Control/Music/F02/OTHER.mp3"))          // not ours: never touched
 
     let names = try driver.orphanedFiles().map(\.lastPathComponent).sorted()
     #expect(names == ["IVOX0002.m4a", "IVOX0003.m4a"])
-    let freed = try driver.removeOrphanedFiles()
-    #expect(freed == 8000)
-    #expect(try driver.orphanedFiles().isEmpty)
-
-    try Data(count: 4000).write(to: v.url("iPod_Control/Music/F01/IVOX0009.m4a"))
-    _ = try driver.addTracks([try chapter(v, 2)])
-    #expect(!v.exists("iPod_Control/Music/F01/IVOX0009.m4a"))
+    let freed = try driver.removeOrphanedFiles(keeping: ["/iPod_Control/Music/F02/IVOX0003.m4a"])
+    #expect(freed == 4000)
+    #expect(!v.exists("iPod_Control/Music/F01/IVOX0002.m4a"))
+    #expect(v.exists("iPod_Control/Music/F02/IVOX0003.m4a"))                        // kept: iVox still owns it
     #expect(v.exists("iPod_Control/Music/F01/YWPV.m4b"))
     #expect(v.exists("iPod_Control/Music/F02/OTHER.mp3"))
     #expect(try driver.readTracks().map(\.path).contains(kept[0].path))
-    #expect(try driver.readTracks().count == 3)   // Rebirth + 2 iVox chapters
+}
+
+@Test func testAddTracksRegistersFilesAlreadyOnTheDevice() throws {
+    let v = try FakeVolume(withRealDatabase: true)
+    let driver = try ShuffleDriver(mountURL: v.root, speech: FakeSpeech())
+    try Data(count: 4000).write(to: v.url("iPod_Control/Music/F02/IVOX0007.m4a"))
+    let t = TrackToAdd(source: URL(fileURLWithPath: "/dev/null"), title: "Book – Ch 1", album: "Book", artist: "A",
+                       trackNumber: 1, durationMs: 60_000, isAudiobook: true, devicePath: "/iPod_Control/Music/F02/IVOX0007.m4a")
+    let added = try driver.addTracks([t])
+    #expect(added.map(\.path) == ["/iPod_Control/Music/F02/IVOX0007.m4a"])
+    #expect(try driver.readTracks().map(\.path).contains("/iPod_Control/Music/F02/IVOX0007.m4a"))
+    #expect(try driver.orphanedFiles().isEmpty)
+    // Missing on the device → refuses instead of registering a ghost track.
+    var bad = t; bad.devicePath = "/iPod_Control/Music/F00/IVOX0999.m4a"
+    #expect(throws: DeviceError.self) { try driver.addTracks([bad]) }
 }

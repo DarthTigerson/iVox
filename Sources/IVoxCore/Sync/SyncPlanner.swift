@@ -6,9 +6,11 @@ public struct DeviceChapter: Codable, Sendable, Equatable {
     public var path: String          // matches DeviceTrack.path / TrackStats.path
     public var bookStart: Double     // seconds from start of book
     public var duration: Double      // seconds
+    /// Track title on the iPod (what VoiceOver says); used to re-register the track after a Finder sync.
+    public var title: String?
 
-    public init(index: Int, path: String, bookStart: Double, duration: Double) {
-        self.index = index; self.path = path; self.bookStart = bookStart; self.duration = duration
+    public init(index: Int, path: String, bookStart: Double, duration: Double, title: String? = nil) {
+        self.index = index; self.path = path; self.bookStart = bookStart; self.duration = duration; self.title = title
     }
 }
 

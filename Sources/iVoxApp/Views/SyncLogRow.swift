@@ -23,6 +23,11 @@ struct SyncLogRow: View {
                     }
                     .font(.callout)
                 }
+                ForEach(entry.notes ?? [], id: \.self) { note in
+                    Label(note, systemImage: "wrench.and.screwdriver")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
                 ForEach(entry.errors, id: \.self) { e in
                     Label(e, systemImage: "exclamationmark.triangle.fill")
                         .font(.callout)

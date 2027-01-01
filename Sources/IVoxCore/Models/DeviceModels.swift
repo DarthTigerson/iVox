@@ -44,11 +44,15 @@ public struct TrackToAdd: Sendable, Equatable {
     public var trackNumber: Int
     public var durationMs: UInt32
     public var isAudiobook: Bool
+    /// Set when the audio is already on the device (repairing a database a Finder sync rewrote): the track is
+    /// registered at this path instead of copying `source`.
+    public var devicePath: String?
 
     public init(source: URL, title: String, album: String, artist: String,
-                trackNumber: Int, durationMs: UInt32, isAudiobook: Bool) {
+                trackNumber: Int, durationMs: UInt32, isAudiobook: Bool, devicePath: String? = nil) {
         self.source = source; self.title = title; self.album = album; self.artist = artist
         self.trackNumber = trackNumber; self.durationMs = durationMs; self.isAudiobook = isAudiobook
+        self.devicePath = devicePath
     }
 }
 
@@ -79,4 +83,8 @@ public protocol DeviceDriver: Sendable {
     func removeTracks(paths: [String]) throws
     /// Sets saved positions (ms) for the given track paths so the iPod resumes there.
     func writeBookmarks(_ bookmarks: [String: UInt32]) throws
+    /// Whether a file exists at a device path (e.g. "/iPod_Control/Music/F00/IVOX0001.m4a").
+    func fileExists(devicePath: String) -> Bool
+    /// Deletes iVox audio files the database doesn't list, except `keeping` (device paths); returns bytes freed.
+    @discardableResult func removeOrphanedFiles(keeping: Set<String>) throws -> Int64
 }

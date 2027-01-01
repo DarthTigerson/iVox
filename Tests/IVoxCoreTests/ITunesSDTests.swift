@@ -94,3 +94,20 @@ private func sampleDB() -> ShuffleDatabase {
     let reencoded = try ITunesSD.encode(try ITunesSD.decode(original))
     #expect(reencoded == original)
 }
+
+/// What Finder writes after removing the last track: bdhs (version 0x02010001) with track count 0, hths offset 0
+/// (no track list at all) and an empty 0x44-byte hphs. Must decode as an empty database, not "missing hths at 0".
+@Test func testDecodesFinderEmptyDatabase() throws {
+    var d = Data(count: 0x40 + 0x44)
+    func put32(_ o: Int, _ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { d.replaceSubrange(o..<o + 4, with: $0) } }
+    d.replaceSubrange(0..<4, with: Array("bdhs".utf8))
+    put32(0x04, 0x0201_0001); put32(0x08, 0x40)
+    d[0x1D] = 1                                   // VoiceOver on
+    put32(0x28, 0x40)                             // hphs offset; hths offset (0x24) stays 0
+    d.replaceSubrange(0x40..<0x44, with: Array("hphs".utf8))
+    put32(0x44, 0x44)
+    for k in stride(from: 0x4C, to: 0x6C, by: 8) { put32(k, 0xFFFF_FFFF) }
+    let db = try ITunesSD.decode(d)
+    #expect(db.tracks.isEmpty && db.playlists.isEmpty)
+    #expect(db.header.voiceOverEnabled)
+}

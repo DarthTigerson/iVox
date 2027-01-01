@@ -11,20 +11,35 @@ final class FakeDriver: DeviceDriver, @unchecked Sendable {
     var backups = 0
     var writtenBookmarks: [[String: UInt32]] = []
     var removed: [String] = []
+    /// Audio files present on the fake device (paths); addTracks adds, removeTracks deletes.
+    var files: Set<String> = []
+    var orphanSweeps: [Set<String>] = []
 
     func capacity() throws -> (total: Int64, free: Int64) { (2_000_000_000, 1_000_000_000) }
     func readTracks() throws -> [DeviceTrack] { tracks }
     func readStats() throws -> [TrackStats] { tracks.map { stats[$0.path] ?? TrackStats(path: $0.path, playCount: 0, skipCount: 0, bookmarkMs: 0) } }
     func backupDatabase(to directory: URL) throws -> URL { backups += 1; return directory }
     func addTracks(_ add: [TrackToAdd]) throws -> [DeviceTrack] {
+        let base = files.count
         let new = add.enumerated().map { i, t in
-            DeviceTrack(path: "/iPod_Control/Music/F00/IVOX\(tracks.count + i).m4a", title: t.title, album: t.album,
+            DeviceTrack(path: t.devicePath ?? "/iPod_Control/Music/F00/IVOX\(base + i).m4a", title: t.title, album: t.album,
                         artist: t.artist, trackNumber: t.trackNumber, durationMs: t.durationMs, isAudiobook: t.isAudiobook)
         }
         tracks += new
+        files.formUnion(new.map(\.path))
         return new
     }
-    func removeTracks(paths: [String]) throws { removed += paths; tracks.removeAll { paths.contains($0.path) } }
+    func removeTracks(paths: [String]) throws {
+        removed += paths; tracks.removeAll { paths.contains($0.path) }; files.subtract(paths)
+    }
+    func fileExists(devicePath: String) -> Bool { files.contains(devicePath) }
+    func removeOrphanedFiles(keeping: Set<String>) throws -> Int64 {
+        orphanSweeps.append(keeping)
+        let listed = Set(tracks.map(\.path)).union(keeping)
+        let orphans = files.subtracting(listed)
+        files.subtract(orphans)
+        return Int64(orphans.count * 1000)
+    }
     func writeBookmarks(_ b: [String: UInt32]) throws {
         writtenBookmarks.append(b)
         for (p, ms) in b { var s = stats[p] ?? TrackStats(path: p, playCount: 0, skipCount: 0, bookmarkMs: 0); s.bookmarkMs = ms; stats[p] = s }
@@ -138,4 +153,52 @@ private let clock = Date(timeIntervalSince1970: 1_800_000_000)
     try engine.removeBook(libraryItemId: "li_1", driver: driver)
     #expect(driver.tracks.isEmpty)
     #expect(store.load().books.isEmpty)
+}
+
+/// A Finder sync rewrites the database without iVox's tracks but leaves the files. Pressing Sync repairs it:
+/// the book is registered again at its old paths and resumes where it was.
+@Test func syncRestoresBooksAFinderSyncDropped() async throws {
+    let driver = FakeDriver(), service = FakeService(), store = tempStore()
+    let engine = SyncEngine(store: store, service: service, deviceName: "iPod shuffle", now: { clock })
+    let (book, chapters) = makeBook()
+    let added = try await engine.addBook(book, chapters: chapters, driver: driver)
+    driver.listen(added.chapters[1].path, bookmarkMs: 120_000)
+    _ = try await engine.run(driver: driver, backupDirectory: FileManager.default.temporaryDirectory)   // device at 720 s
+
+    driver.tracks = []; driver.stats = [:]          // Finder wrote an empty database; files stay
+    let report = try await engine.run(driver: driver, backupDirectory: FileManager.default.temporaryDirectory)
+    #expect(report.repair.restored == ["Book"])
+    #expect(report.repair.forgotten.isEmpty)
+    #expect(driver.tracks.map(\.path) == added.chapters.map(\.path))
+    #expect(driver.tracks.map(\.title) == ["Book – Ch 1", "Book – Ch 2", "Book – Ch 3"])
+    #expect(driver.stats[added.chapters[1].path]?.bookmarkMs == 120_000)   // resumes where it was
+    #expect(store.load().books.map(\.libraryItemId) == ["li_1"])
+    #expect(report.totalListened == 0)                                       // repair isn't listening
+}
+
+/// If the files are gone too, the book is forgotten instead of reported as on the iPod.
+@Test func syncForgetsBooksWhoseFilesAreGone() async throws {
+    let driver = FakeDriver(), service = FakeService(), store = tempStore()
+    let engine = SyncEngine(store: store, service: service, deviceName: "iPod shuffle", now: { clock })
+    let (book, chapters) = makeBook()
+    _ = try await engine.addBook(book, chapters: chapters, driver: driver)
+    driver.tracks = []; driver.files = []
+    let report = try await engine.run(driver: driver, backupDirectory: FileManager.default.temporaryDirectory)
+    #expect(report.repair.forgotten == ["Book"])
+    #expect(report.removedOutsideIVox == ["Book"])
+    #expect(store.load().books.isEmpty)
+    #expect(report.results.isEmpty)
+}
+
+/// Leftover files nobody uses are cleaned on Sync, but a book's files are always kept.
+@Test func syncCleansLeftoversButKeepsBooks() async throws {
+    let driver = FakeDriver(), service = FakeService(), store = tempStore()
+    let engine = SyncEngine(store: store, service: service, deviceName: "iPod shuffle", now: { clock })
+    let (book, chapters) = makeBook()
+    let added = try await engine.addBook(book, chapters: chapters, driver: driver)
+    driver.files.insert("/iPod_Control/Music/F01/IVOX0099.m4a")
+    let report = try await engine.run(driver: driver, backupDirectory: FileManager.default.temporaryDirectory)
+    #expect(report.repair.freedBytes == 1000)
+    #expect(driver.files == Set(added.chapters.map(\.path)))
+    #expect(driver.orphanSweeps.last == Set(added.chapters.map(\.path)))
 }

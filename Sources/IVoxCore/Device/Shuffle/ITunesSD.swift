@@ -331,20 +331,25 @@ public enum ITunesSD {
         h.reserved2C = try r.bytes(0x2C, 20)
         h.extra = try r.bytes(headerLength, headerLen - headerLength)
 
-        // hths
-        guard try r.tag(hthsOffset) == "hths" else { throw DeviceError.corruptDatabase("missing hths at \(hthsOffset)") }
-        let hthsLen = Int(try r.u32(hthsOffset + 4))
-        let n = Int(try r.u32(hthsOffset + 8))
-        guard n == trackCount, hthsLen >= 0x14 + 4 * n else {
-            throw DeviceError.corruptDatabase("hths count/length mismatch")
-        }
-        h.trackHeaderReserved = try r.bytes(hthsOffset + 12, 8)
-        let trackTable = hthsOffset + hthsLen - 4 * n
-        h.trackHeaderExtra = try r.bytes(hthsOffset + 0x14, trackTable - (hthsOffset + 0x14))
+        // hths — Finder omits it entirely (offset 0) when the database has no tracks.
         var tracks: [ShuffleTrackRecord] = []
-        tracks.reserveCapacity(n)
-        for i in 0..<n {
-            tracks.append(try readTrack(r, at: Int(try r.u32(trackTable + 4 * i))))
+        let n: Int
+        if trackCount == 0 && hthsOffset == 0 {
+            n = 0
+        } else {
+            guard try r.tag(hthsOffset) == "hths" else { throw DeviceError.corruptDatabase("missing hths at \(hthsOffset)") }
+            let hthsLen = Int(try r.u32(hthsOffset + 4))
+            n = Int(try r.u32(hthsOffset + 8))
+            guard n == trackCount, hthsLen >= 0x14 + 4 * n else {
+                throw DeviceError.corruptDatabase("hths count/length mismatch")
+            }
+            h.trackHeaderReserved = try r.bytes(hthsOffset + 12, 8)
+            let trackTable = hthsOffset + hthsLen - 4 * n
+            h.trackHeaderExtra = try r.bytes(hthsOffset + 0x14, trackTable - (hthsOffset + 0x14))
+            tracks.reserveCapacity(n)
+            for i in 0..<n {
+                tracks.append(try readTrack(r, at: Int(try r.u32(trackTable + 4 * i))))
+            }
         }
 
         // hphs

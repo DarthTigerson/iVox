@@ -20,9 +20,12 @@ public struct SyncLogEntry: Codable, Sendable, Equatable, Identifiable {
     public var listened: Double      // seconds, all books
     public var books: [Book]
     public var errors: [String]
+    /// What the automatic repair did ("Put back Elf Breeder after a Finder sync", …). Nil in older entries.
+    public var notes: [String]?
 
-    public init(id: UUID = UUID(), date: Date, listened: Double, books: [Book], errors: [String]) {
+    public init(id: UUID = UUID(), date: Date, listened: Double, books: [Book], errors: [String], notes: [String]? = nil) {
         self.id = id; self.date = date; self.listened = listened; self.books = books; self.errors = errors
+        self.notes = notes
     }
 
     public init(report: SyncReport, titles: [String: String]) {
@@ -31,7 +34,18 @@ public struct SyncLogEntry: Codable, Sendable, Equatable, Identifiable {
                       Book(libraryItemId: $0.libraryItemId, title: titles[$0.libraryItemId] ?? $0.libraryItemId, listened: $0.listened,
                            position: $0.devicePosition, finishedChapters: $0.finishedChapters, isFinished: $0.isFinished)
                   },
-                  errors: report.errors)
+                  errors: report.errors,
+                  notes: Self.notes(for: report.repair))
+    }
+
+    static func notes(for r: RepairReport) -> [String]? {
+        var n: [String] = []
+        for t in r.restored { n.append("Repaired: put \(t) back on the iPod after a Finder sync") }
+        for t in r.forgotten { n.append("\(t) was removed outside iVox") }
+        if r.freedBytes > 0 {
+            n.append("Cleaned up \(ByteCountFormatter.string(fromByteCount: r.freedBytes, countStyle: .file)) of leftover files")
+        }
+        return n.isEmpty ? nil : n
     }
 }
 
