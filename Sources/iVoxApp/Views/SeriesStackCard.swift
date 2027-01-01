@@ -148,7 +148,7 @@ struct GroupCard: View {
         switch artwork {
         case .stack: StackedCover(books: books)
         case .mosaic: CoverMosaic(books: books)
-        case .avatar: InitialsAvatar(name: name).padding(20)
+        case .avatar: PersonAvatar(name: name, isAuthor: detail.isAuthor).padding(20)
         }
     }
 
@@ -191,7 +191,7 @@ struct GroupRow: View {
                     switch artwork {
                     case .stack: StackedCover(books: books, cornerRadius: 4)
                     case .mosaic: CoverMosaic(books: books, cornerRadius: 4)
-                    case .avatar: InitialsAvatar(name: name)
+                    case .avatar: PersonAvatar(name: name, isAuthor: detail.isAuthor)
                     }
                 }
                 .frame(width: 48)

@@ -46,15 +46,18 @@ final class AppModel {
     var libraryDetail: LibraryDetail?
     /// ABS collections of the selected library (empty when the server has none or they failed to load).
     var collections: [ABSCollection] = []
+    /// ABS authors of the selected library (bio + photo), matched to author groups by name. Empty when they failed to load.
+    var authors: [ABSAuthor] = []
 
     var isLoggedIn: Bool { auth.isSignedIn }
 
     // MARK: Engine
 
     @ObservationIgnored var session: ABSSession? {
-        didSet { coverCache.session = session }
+        didSet { coverCache.session = session; authorPhotos.session = session }
     }
     @ObservationIgnored let coverCache = CoverCache()
+    @ObservationIgnored let authorPhotos = CoverCache.authorPhotos()
     /// Driver for the connected iPod (nil when none, when detection is disabled, and in demo mode).
     @ObservationIgnored var driver: ShuffleDriver?
     /// Tail of the serial queue every device write goes through (adds, removes, syncs).

@@ -9,9 +9,12 @@ struct LibraryFilterBar: View {
     @Binding var sort: SortKey
     /// Books the read-status counts are taken from.
     var books: [ABSBook]
+    /// Section title on the left (detail pages that have sections above their books).
+    var title: String? = nil
 
     var body: some View {
         HStack(spacing: 10) {
+            if let title { Text(title).font(Theme.serif(.title2, .medium)) }
             if let scope {
                 Picker("Show", selection: scope) {
                     ForEach(LibraryScope.allCases) { Text($0.title).tag($0) }

@@ -1,16 +1,31 @@
 import AppKit
 import IVoxCore
 
-/// Book covers from ABS (`GET /api/items/:id/cover`), cached in memory and in ~/Library/Caches/iVox/covers.
+/// Images from ABS cached in memory and in ~/Library/Caches/iVox/<folder>: book covers
+/// (`GET /api/items/:id/cover`) and author photos (`GET /api/authors/:id/image`).
 @MainActor
 final class CoverCache {
     static let width = 480
+    typealias Fetch = @Sendable (ABSClient, String) async throws -> Data?
+
     var session: ABSSession?
+    private let fetch: Fetch
     private var images: [String: NSImage] = [:]
     private var missing: Set<String> = []
     private var inflight: [String: Task<NSImage?, Never>] = [:]
-    private let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("iVox/covers", isDirectory: true)
+    private let dir: URL
+
+    init(folder: String = "covers",
+         fetch: @escaping Fetch = { try await $0.cover(itemId: $1, width: CoverCache.width) }) {
+        self.fetch = fetch
+        dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("iVox/\(folder)", isDirectory: true)
+    }
+
+    /// Author photos, at the size the profile header shows them (2× a 132 pt circle).
+    static func authorPhotos() -> CoverCache {
+        CoverCache(folder: "authors") { try await $0.authorImage(authorId: $1, width: 320) }
+    }
 
     func cached(_ id: String) -> NSImage? { images[id] }
 
@@ -23,11 +38,11 @@ final class CoverCache {
         if let t = inflight[id] { return await t.value }
         let file = dir.appendingPathComponent(Self.safe(id) + ".img")
         let session = session
+        let fetch = fetch
         let t = Task<NSImage?, Never> { [dir] in
             if let data = try? Data(contentsOf: file), let img = NSImage(data: data) { return img }
             guard let session,
-                  let data = try? await session.withClient({ try await $0.cover(itemId: id, width: Self.width) }),
-                  let img = NSImage(data: data) else { return nil }
+                  let data = try? await session.withClient({ try await fetch($0, id) }), let img = NSImage(data: data) else { return nil }
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             try? data.write(to: file, options: .atomic)
             return img

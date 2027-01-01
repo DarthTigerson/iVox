@@ -38,6 +38,21 @@ extension AppModel {
             ABSCollection(id: "col-scifi", name: "Space & signals", bookIds: [5, 12, 13, 14, 2, 6].map { "demo-\($0)" }),
             ABSCollection(id: "col-road", name: "Road trip", bookIds: ["demo-4", "demo-15"]),
         ]
+        authors = [
+            ABSAuthor(id: "au-eden", name: "Eden Matsuda",
+                      description: "Eden Matsuda writes quiet, character-driven science fiction about the people who keep long voyages running: cooks, mechanics, the night-shift navigator nobody thanks. Before writing full time she spent a decade as a flight controller, and the Orbit Cycle grew out of the notebooks she kept on long overnight passes. She lives by the sea in Hokkaido with two cats and an unreasonable number of radios, and is at work on a fifth Orbit book.",
+                      imagePath: "demo", numBooks: 4),
+            ABSAuthor(id: "au-sam", name: "Sam Okafor",
+                      description: "Sam Okafor grew up on a farm outside Enugu and now teaches writing in Leeds. The Long Field Saga follows three generations of one family and the land they can't quite leave.",
+                      imagePath: nil, numBooks: 3),
+            ABSAuthor(id: "au-jonas", name: "Jonas Rook",
+                      description: "Norwegian-born thriller writer. The Sound Trilogy is set along the fjords he sailed as a boy.",
+                      imagePath: nil, numBooks: 3),
+            ABSAuthor(id: "au-mira", name: "Mira Calder",
+                      description: "Mira Calder is an archivist turned novelist. The Sun Archive is her debut.",
+                      imagePath: nil, numBooks: 1),
+        ]
+        if let photo = Self.demoPortrait() { authorPhotos.store(photo, for: "au-eden") }
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         for (i, f) in [(0, 0.34), (1, 0.54), (3, 0.75), (4, 0.62), (5, 0.18), (8, 1.0), (9, 1.0), (14, 1.0)] {
             let b = books[i]
@@ -89,6 +104,23 @@ extension AppModel {
         // Library order: a series stack and a finished book in the first row of the shelf.
         let front = [0, 8, 9, 5]
         books = front.map { books[$0] } + books.enumerated().filter { !front.contains($0.offset) }.map(\.element)
+    }
+
+    /// A drawn stand-in "photo" for one demo author, so snapshots show the photo path as well as initials.
+    static func demoPortrait() -> NSImage? {
+        let art = ZStack {
+            LinearGradient(colors: [Color(red: 0.93, green: 0.78, blue: 0.62), Color(red: 0.55, green: 0.36, blue: 0.42)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            Circle().fill(Color(red: 1, green: 0.93, blue: 0.8).opacity(0.55)).frame(width: 150).offset(x: 70, y: -80).blur(radius: 18)
+            Ellipse().fill(Color(red: 0.2, green: 0.13, blue: 0.2)).frame(width: 230, height: 150).offset(y: 150)
+            Circle().fill(Color(red: 0.2, green: 0.13, blue: 0.2)).frame(width: 118).offset(y: -8)
+            Capsule().fill(Color(red: 0.2, green: 0.13, blue: 0.2)).frame(width: 52, height: 70).offset(y: 60)
+        }
+        .frame(width: 320, height: 320)
+        .clipped()
+        let r = ImageRenderer(content: art)
+        r.scale = 1
+        return r.nsImage
     }
 
     /// A drawn cover for the Continue-listening book, so the hero's blurred-cover background shows in demo snapshots.

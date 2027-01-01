@@ -40,6 +40,16 @@ extension AppModel {
         guard let session else { return }
         collections = (try? await session.withClient { try await $0.collections(libraryId: libraryId) }) ?? []
     }
+
+    /// ABS authors (bio and photo) of the library. Failures are not fatal: author pages fall back to initials.
+    func loadAuthors(libraryId: String) async {
+        guard let session else { return }
+        authors = (try? await session.withClient { try await $0.authors(libraryId: libraryId) }) ?? []
+    }
+
+    /// The ABS author behind an author group, matched by name.
+    func absAuthor(named name: String) -> ABSAuthor? { Browse.author(named: name, in: authors) }
+
     var streakDays: Int {
         if let s = serverStats { return ListeningStats.streak(serverDays: s.days, today: Date()) }
         return ListeningStats.streak(log, today: Date())

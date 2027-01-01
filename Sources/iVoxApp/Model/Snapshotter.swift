@@ -4,12 +4,15 @@ import SwiftUI
 
 /// `IVOX_SNAPSHOT=<folder>`: visits every screen, has the window draw itself into `<folder>/<screen>.png`
 /// (no Screen Recording permission needed, unlike `screencapture`), then quits. Dev/QA aid only.
+/// Add `IVOX_SNAPSHOT_DARK=1` for Dark Mode.
 @MainActor
 enum Snapshotter {
     /// `extra` views go through ImageRenderer (pure SwiftUI only); `windows` are hosted in a real window and
     /// drawn with AppKit, which renders native controls (toggles, pickers) that ImageRenderer can't.
     static func run(model: AppModel, to dir: URL, extra: [(String, AnyView)] = [], windows: [(String, AnyView)] = []) async {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // `IVOX_SNAPSHOT_DARK=1`: render in Dark Mode regardless of the system setting.
+        if ProcessInfo.processInfo.environment["IVOX_SNAPSHOT_DARK"] == "1" { NSApp.appearance = NSAppearance(named: .darkAqua) }
         try? await Task.sleep(for: .seconds(2))
         for screen in Screen.allCases {
             model.selection = screen
@@ -35,6 +38,13 @@ enum Snapshotter {
         if let c = model.collections.first { details.append(("collection", .collection(c.id))) }
         if let a = Browse.groups(model.books, by: .author).max(by: { $0.books.count < $1.books.count }) {
             details.append(("author", .author(a.name)))
+        }
+        // An author without series (a bio, no series row) and the narrator with the most books.
+        if let a = Browse.groups(model.books, by: .author).first(where: { g in g.books.allSatisfy(\.series.isEmpty) }) {
+            details.append(("author-standalone", .author(a.name)))
+        }
+        if let n = Browse.groups(model.books, by: .narrator).max(by: { $0.books.count < $1.books.count }) {
+            details.append(("narrator", .narrator(n.name)))
         }
         for (name, detail) in details {
             model.openDetail(detail)

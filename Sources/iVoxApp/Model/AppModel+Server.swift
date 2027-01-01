@@ -59,7 +59,7 @@ extension AppModel {
         try? await session?.logout()
         session = nil
         auth = .signedOut
-        libraries = []; books = []; collections = []; progress = [:]; coverCache.clear()
+        libraries = []; books = []; collections = []; authors = []; progress = [:]; coverCache.clear(); authorPhotos.clear()
         selection = .server
     }
 
@@ -77,7 +77,9 @@ extension AppModel {
             }
             guard let libId = selectedLibraryId else { books = []; return }
             books = try await session.withClient { try await $0.books(libraryId: libId) }
+            async let authorsLoaded: Void = loadAuthors(libraryId: libId)
             await loadCollections(libraryId: libId)
+            await authorsLoaded
             if let all = try? await session.withClient({ try await $0.mediaProgress() }) {
                 progress = Dictionary(all.map { ($0.libraryItemId, $0) }, uniquingKeysWith: { a, b in a.lastUpdate >= b.lastUpdate ? a : b })
             }

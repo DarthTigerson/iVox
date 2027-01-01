@@ -53,6 +53,8 @@ enum LibraryDetail: Hashable {
     case author(String)
     case narrator(String)
 
+    var isAuthor: Bool { if case .author = self { true } else { false } }
+
     var kindTitle: String {
         switch self {
         case .series: "Series"
