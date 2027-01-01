@@ -15,11 +15,18 @@ struct DeviceRow: View {
             if model.device == nil {
                 // Nothing plugged in: no picture or model name, since it could be any supported iPod.
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(model.noDeviceText).font(.callout.weight(.semibold))
-                    if model.deviceDisabled {
-                        Text("Detection off").font(.caption).foregroundStyle(.secondary)
-                    } else if model.incompatibleIPod != nil {
-                        Text("Only iPod shuffle (4th gen) for now").font(.caption).foregroundStyle(.secondary)
+                    if model.incompatibleIPod != nil && !model.deviceDisabled {
+                        // Short form of "Incompatible iPod connected" so it fits the sidebar on two lines.
+                        Text("Incompatible iPod").font(.callout.weight(.semibold)).lineLimit(1)
+                        HStack(spacing: 4) {
+                            Circle().fill(.orange).frame(width: 6, height: 6)
+                            Text("Connected · not supported yet").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    } else {
+                        Text(model.noDeviceText).font(.callout.weight(.semibold))
+                        if model.deviceDisabled {
+                            Text("Detection off").font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .padding(.vertical, 4)
