@@ -72,6 +72,12 @@ public final class ABSClient: Sendable {
         return r.results.filter { ($0.mediaType ?? "book") == "book" }.map { $0.toBook() }
     }
 
+    /// GET /api/libraries/:id/collections
+    public func collections(libraryId: String) async throws -> [ABSCollection] {
+        let r = try Self.decode(CollectionsResponseDTO.self, try await get(["api", "libraries", libraryId, "collections"]))
+        return r.results.map { ABSCollection(id: $0.id, name: $0.name, bookIds: ($0.books ?? []).map(\.id)) }
+    }
+
     /// GET /api/items/:id?expanded=1 — chapters and audio files (excluded files dropped, sorted by index).
     public func book(id: String) async throws -> ABSBook {
         let data = try await get(["api", "items", id], query: [URLQueryItem(name: "expanded", value: "1")])

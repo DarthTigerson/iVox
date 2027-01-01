@@ -53,6 +53,9 @@ struct LibraryItemDTO: Decodable {
             var authors: [Author]?
             var seriesName: String?   // minified + expanded: "Name #seq, Other #2"
             var series: [Series]?     // expanded only: [{id, name, sequence}]
+            var narratorName: String? // minified: "A, B"
+            var narrators: [String]?  // expanded
+            var publishedYear: String?
         }
         var metadata: Metadata
         var duration: Double?
@@ -63,7 +66,18 @@ struct LibraryItemDTO: Decodable {
     var id: String
     var mediaType: String?
     var size: Int64?
+    var addedAt: Double?          // ms since epoch
     var media: Media
+}
+
+struct CollectionsResponseDTO: Decodable {
+    struct Collection: Decodable {
+        struct Book: Decodable { var id: String }
+        var id: String
+        var name: String
+        var books: [Book]?
+    }
+    var results: [Collection]
 }
 
 struct ChapterDTO: Decodable {
@@ -162,6 +176,9 @@ extension LibraryItemDTO {
         } ?? ABSSeriesRef.parse(seriesName: m.seriesName ?? "")
         return ABSBook(id: id, title: m.title ?? "", author: author,
                        duration: media.duration ?? files.reduce(0) { $0 + $1.duration },
-                       chapters: chapters, audioFiles: files, sizeBytes: size, series: series)
+                       chapters: chapters, audioFiles: files, sizeBytes: size, series: series,
+                       narrators: m.narrators ?? ABSBook.splitNames(m.narratorName ?? ""),
+                       addedAt: addedAt.map { Date(timeIntervalSince1970: $0 / 1000) },
+                       publishedYear: m.publishedYear.flatMap { Int($0.prefix(4)) })
     }
 }

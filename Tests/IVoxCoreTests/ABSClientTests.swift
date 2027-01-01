@@ -163,7 +163,9 @@ func absFixture(_ name: String) throws -> Data {
         #expect(books.count == 2)
         #expect(books[0] == ABSBook(id: "li-0001", title: "Dune", author: "Frank Herbert", duration: 75600.5,
                                     chapters: [], audioFiles: [], sizeBytes: 1012345678,
-                                    series: [ABSSeriesRef(name: "Dune", sequence: "1")]))
+                                    series: [ABSSeriesRef(name: "Dune", sequence: "1")],
+                                    narrators: ["Scott Brick"], addedAt: Date(timeIntervalSince1970: 1_700_000_000),
+                                    publishedYear: 1965))
         #expect(books[1].title == "Le Tour du monde en quatre-vingts jours")
         #expect(books[1].author == "Jules Verne")
         let req = try #require(ABSMockURLProtocol.requests(for: base).first)

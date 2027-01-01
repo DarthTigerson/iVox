@@ -71,16 +71,30 @@ public struct ABSBook: Codable, Sendable, Equatable, Identifiable {
     public var sizeBytes: Int64
     /// Series the book belongs to, in ABS order (group under the first). Empty when standalone.
     public var series: [ABSSeriesRef] = []
+    public var narrators: [String] = []
+    /// When the item was added to the ABS library.
+    public var addedAt: Date?
+    public var publishedYear: Int?
 
     public init(id: String, title: String, author: String, duration: Double,
                 chapters: [ABSChapter], audioFiles: [ABSAudioFile], sizeBytes: Int64,
-                series: [ABSSeriesRef] = []) {
+                series: [ABSSeriesRef] = [], narrators: [String] = [], addedAt: Date? = nil,
+                publishedYear: Int? = nil) {
         self.id = id; self.title = title; self.author = author; self.duration = duration
         self.chapters = chapters; self.audioFiles = audioFiles; self.sizeBytes = sizeBytes
-        self.series = series
+        self.series = series; self.narrators = narrators; self.addedAt = addedAt; self.publishedYear = publishedYear
     }
 
-    private enum CodingKeys: String, CodingKey { case id, title, author, duration, chapters, audioFiles, sizeBytes, series }
+    /// Individual author names (ABS joins several with ", ").
+    public var authorNames: [String] { ABSBook.splitNames(author) }
+
+    static func splitNames(_ joined: String) -> [String] {
+        joined.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, author, duration, chapters, audioFiles, sizeBytes, series, narrators, addedAt, publishedYear
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -92,7 +106,18 @@ public struct ABSBook: Codable, Sendable, Equatable, Identifiable {
         audioFiles = try c.decode([ABSAudioFile].self, forKey: .audioFiles)
         sizeBytes = try c.decode(Int64.self, forKey: .sizeBytes)
         series = try c.decodeIfPresent([ABSSeriesRef].self, forKey: .series) ?? []
+        narrators = try c.decodeIfPresent([String].self, forKey: .narrators) ?? []
+        addedAt = try c.decodeIfPresent(Date.self, forKey: .addedAt)
+        publishedYear = try c.decodeIfPresent(Int.self, forKey: .publishedYear)
     }
+}
+
+/// An ABS collection: a named, ordered list of books.
+public struct ABSCollection: Codable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var name: String
+    public var bookIds: [String]
+    public init(id: String, name: String, bookIds: [String]) { self.id = id; self.name = name; self.bookIds = bookIds }
 }
 
 /// Server-side media progress for one book.
