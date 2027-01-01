@@ -5,3 +5,6 @@ DerivedData/
 .DS_Store
 .claude/
 build/
+
+# Design mockups stay local (not published)
+design/
